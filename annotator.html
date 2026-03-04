@@ -86,6 +86,13 @@ body {
 #toolbar .reviewer-name:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
 #toolbar .btn-danger { background: rgba(220,38,38,0.15); border-color: rgba(220,38,38,0.25); color: #fca5a5; }
 #toolbar .btn-danger:hover { background: rgba(220,38,38,0.25); color: #fecaca; }
+#toolbar .btn-layout { background: rgba(16,185,129,0.2); border-color: rgba(16,185,129,0.3); color: #6ee7b7; font-weight: 600; }
+#toolbar .btn-layout:hover { background: rgba(16,185,129,0.3); }
+#toolbar .btn-layout.active { background: rgba(16,185,129,0.35); border-color: rgba(16,185,129,0.5); color: #a7f3d0; }
+#toolbar .btn-layout-action { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.25); color: #6ee7b7; }
+#toolbar .btn-layout-action:hover { background: rgba(16,185,129,0.25); }
+#toolbar .layout-controls { display: none; align-items: center; gap: 6px; }
+#toolbar .layout-controls.visible { display: flex; }
 
 /* ─── Layout ─── */
 #app { display: flex; margin-top: 52px; height: calc(100vh - 52px); }
@@ -348,6 +355,12 @@ body {
 <div id="toolbar">
   <h1>Report Annotator</h1>
   <button class="mode-toggle active" id="mode-btn" onclick="toggleMode()">Annotate: ON</button>
+  <button class="btn-layout" id="layout-btn" onclick="toggleLayoutMode()">Layout</button>
+  <div class="layout-controls" id="layout-controls">
+    <button class="btn-layout-action" onclick="undoLayoutMove()" title="Undo last move">Undo</button>
+    <button class="btn-layout-action" onclick="resetAllLayout()" title="Reset all positions">Reset</button>
+    <span class="count" id="layout-count">0 moves</span>
+  </div>
   <span class="count" id="count-label">0 annotations</span>
   <span class="reviewer-name" id="reviewer-label" onclick="promptReviewerName()" title="Click to change reviewer name" style="display:none"></span>
   <div class="toolbar-sep"></div>
@@ -509,6 +522,11 @@ const ANNO_STYLES = `
   .annotator-selected { outline: 2px solid #dc2626 !important; outline-offset: 2px !important; }
   .annotator-annotated { /* no permanent visual — only marked for tracking */ }
   .annotator-card-hover { outline: 2px solid #f59e0b !important; outline-offset: 2px !important; background: rgba(245,158,11,0.12) !important; transition: outline 0.15s ease, background 0.15s ease; }
+  /* Layout mode */
+  .layout-mode-active * { cursor: move !important; }
+  .layout-draggable-hover { outline: 2px solid #10b981 !important; outline-offset: 1px !important; cursor: move !important; }
+  .layout-dragging { opacity: 0.85 !important; outline: 2px solid #10b981 !important; outline-offset: 1px !important; box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important; z-index: 9999 !important; position: relative !important; }
+  .layout-moved { outline: 1px dashed rgba(16,185,129,0.4) !important; outline-offset: 1px !important; }
 `;
 
 // ─── Storage helpers ───
@@ -871,6 +889,8 @@ function toggleSidebar() {
 
 // ─── Annotate mode toggle ───
 function toggleMode() {
+  // Turn off layout mode if turning annotate on
+  if (!annotateMode && layoutMode) toggleLayoutMode();
   annotateMode = !annotateMode;
   const btn = document.getElementById('mode-btn');
   btn.textContent = annotateMode ? 'Annotate: ON' : 'Annotate: OFF';
@@ -882,6 +902,152 @@ function toggleMode() {
       hoveredEl = null;
     }
   }
+}
+
+// ─── Layout mode ───
+let layoutMode = false;
+let layoutMoveStack = []; // undo stack: { el, prevTransform }
+let layoutDragState = null; // { el, startX, startY, origX, origY }
+let layoutHoveredEl = null;
+
+function toggleLayoutMode() {
+  layoutMode = !layoutMode;
+  const btn = document.getElementById('layout-btn');
+  const controls = document.getElementById('layout-controls');
+  btn.classList.toggle('active', layoutMode);
+  btn.textContent = layoutMode ? 'Layout: ON' : 'Layout';
+  controls.classList.toggle('visible', layoutMode);
+
+  // Turn off annotate mode when layout is on
+  if (layoutMode && annotateMode) toggleMode();
+
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    if (layoutMode) {
+      iframeDoc.body.classList.add('layout-mode-active');
+      setupLayoutListeners(iframeDoc);
+    } else {
+      iframeDoc.body.classList.remove('layout-mode-active');
+      removeLayoutListeners(iframeDoc);
+      if (layoutHoveredEl) { layoutHoveredEl.classList.remove('layout-draggable-hover'); layoutHoveredEl = null; }
+    }
+  } catch(e) {}
+}
+
+function findLayoutTarget(el, doc) {
+  let cur = el;
+  const body = doc.body;
+  while (cur && cur !== body) {
+    const tag = cur.tagName;
+    if (['H1','H2','H3','H4','P','LI','DIV','SPAN','UL','OL','TABLE','SECTION','FIGURE','BLOCKQUOTE','IMG','CANVAS','SVG'].includes(tag)) {
+      // Prefer reasonably-sized containers
+      if (cur.offsetWidth > 30 && cur.offsetHeight > 15) return cur;
+    }
+    cur = cur.parentElement;
+  }
+  return null;
+}
+
+function _layoutMouseMove(e) {
+  if (layoutDragState) {
+    // Dragging
+    const dx = e.clientX - layoutDragState.startX;
+    const dy = e.clientY - layoutDragState.startY;
+    layoutDragState.el.style.transform = `translate(${layoutDragState.origX + dx}px, ${layoutDragState.origY + dy}px)`;
+    return;
+  }
+  const iframe = document.getElementById('report-iframe');
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+  const t = findLayoutTarget(e.target, iframeDoc);
+  if (layoutHoveredEl && layoutHoveredEl !== t) {
+    layoutHoveredEl.classList.remove('layout-draggable-hover');
+  }
+  if (t) {
+    t.classList.add('layout-draggable-hover');
+    layoutHoveredEl = t;
+  } else {
+    layoutHoveredEl = null;
+  }
+}
+
+function _layoutMouseDown(e) {
+  if (!layoutMode) return;
+  const iframe = document.getElementById('report-iframe');
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+  const t = findLayoutTarget(e.target, iframeDoc);
+  if (!t) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  // Parse current transform
+  const cur = t.style.transform;
+  let origX = 0, origY = 0;
+  const m = cur.match(/translate\(\s*([-\d.]+)px,\s*([-\d.]+)px\)/);
+  if (m) { origX = parseFloat(m[1]); origY = parseFloat(m[2]); }
+
+  layoutDragState = { el: t, startX: e.clientX, startY: e.clientY, origX, origY, prevTransform: cur || '' };
+  t.classList.add('layout-dragging');
+  t.classList.remove('layout-draggable-hover');
+}
+
+function _layoutMouseUp(e) {
+  if (!layoutDragState) return;
+  const { el, prevTransform } = layoutDragState;
+  el.classList.remove('layout-dragging');
+
+  // Check if it actually moved
+  const newTransform = el.style.transform;
+  if (newTransform !== prevTransform) {
+    el.classList.add('layout-moved');
+    layoutMoveStack.push({ el, prevTransform });
+    updateLayoutCount();
+  }
+  layoutDragState = null;
+}
+
+function setupLayoutListeners(doc) {
+  doc.addEventListener('mousemove', _layoutMouseMove, true);
+  doc.addEventListener('mousedown', _layoutMouseDown, true);
+  doc.addEventListener('mouseup', _layoutMouseUp, true);
+}
+
+function removeLayoutListeners(doc) {
+  doc.removeEventListener('mousemove', _layoutMouseMove, true);
+  doc.removeEventListener('mousedown', _layoutMouseDown, true);
+  doc.removeEventListener('mouseup', _layoutMouseUp, true);
+}
+
+function undoLayoutMove() {
+  if (layoutMoveStack.length === 0) { toast('Nothing to undo'); return; }
+  const { el, prevTransform } = layoutMoveStack.pop();
+  el.style.transform = prevTransform;
+  if (!prevTransform) el.classList.remove('layout-moved');
+  updateLayoutCount();
+  toast('Undid last move');
+}
+
+function resetAllLayout() {
+  if (layoutMoveStack.length === 0) { toast('No moves to reset'); return; }
+  // Collect all unique elements and restore to original (no transform)
+  const seen = new Set();
+  // Replay from bottom to get original transforms
+  const originals = new Map();
+  layoutMoveStack.forEach(({ el, prevTransform }, i) => {
+    if (!originals.has(el)) originals.set(el, prevTransform);
+  });
+  // But the very first entry for each element has the TRUE original
+  originals.forEach((originalTransform, el) => {
+    el.style.transform = '';
+    el.classList.remove('layout-moved');
+  });
+  layoutMoveStack = [];
+  updateLayoutCount();
+  toast('Reset all positions');
+}
+
+function updateLayoutCount() {
+  document.getElementById('layout-count').textContent = `${layoutMoveStack.length} move${layoutMoveStack.length !== 1 ? 's' : ''}`;
 }
 
 // ─── Comment box ───
@@ -1234,7 +1400,16 @@ function toggleEditor() {
   const editorPane = document.getElementById('editor-pane');
   const btn = document.getElementById('edit-btn');
   if (editorOpen) {
-    document.getElementById('html-editor').value = originalReportHTML || '';
+    // If layout moves were made, pull live iframe HTML (preserves transforms)
+    let html = originalReportHTML || '';
+    if (layoutMoveStack.length > 0) {
+      try {
+        const iframe = document.getElementById('report-iframe');
+        const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+        html = '<!DOCTYPE html>\n<html>' + iframeDoc.documentElement.innerHTML + '</html>';
+      } catch(e) {}
+    }
+    document.getElementById('html-editor').value = html;
     reportPane.style.display = 'none';
     editorPane.style.display = 'flex';
     btn.textContent = 'Preview';
@@ -1261,7 +1436,19 @@ function revertEdits() {
 }
 
 function downloadHTML() {
-  const html = document.getElementById('html-editor').value;
+  let html = document.getElementById('html-editor').value;
+  // If not in editor mode, grab live iframe (includes layout transforms)
+  if (!editorOpen && layoutMoveStack.length > 0) {
+    try {
+      const iframe = document.getElementById('report-iframe');
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      // Remove annotator classes before export
+      iframeDoc.querySelectorAll('.layout-moved,.layout-draggable-hover,.layout-dragging,.layout-mode-active,.annotator-annotated,.annotator-card-hover').forEach(el => {
+        el.classList.remove('layout-moved','layout-draggable-hover','layout-dragging','layout-mode-active','annotator-annotated','annotator-card-hover');
+      });
+      html = '<!DOCTYPE html>\n<html>' + iframeDoc.documentElement.innerHTML + '</html>';
+    } catch(e) {}
+  }
   const blob = new Blob([html], { type: 'text/html' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
