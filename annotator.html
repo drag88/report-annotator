@@ -42,22 +42,23 @@ body {
   font-family: var(--font); height: 100vh; overflow: hidden;
   background: var(--gray-50); color: var(--gray-900);
   -webkit-font-smoothing: antialiased;
+  display: flex; flex-direction: column;
 }
 
 /* ─── Toolbar ─── */
 #toolbar {
-  position: fixed; top: 0; left: 0; right: 0; height: 52px;
+  flex-shrink: 0;
   background: var(--toolbar-bg); backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px); color: #fff;
-  padding: 0 20px; display: flex; align-items: center; gap: 10px;
+  padding: 6px 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   z-index: 10001; border-bottom: 1px solid rgba(255,255,255,0.06);
 }
 #toolbar h1 { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; opacity: 0.9; }
 #toolbar .spacer { flex: 1; }
 #toolbar button {
   background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
-  color: rgba(255,255,255,0.85); padding: 6px 14px; border-radius: 6px;
-  cursor: pointer; font-size: 12px; font-weight: 500; font-family: var(--font);
+  color: rgba(255,255,255,0.85); padding: 4px 10px; border-radius: 5px;
+  cursor: pointer; font-size: 11px; font-weight: 500; font-family: var(--font);
   transition: all var(--duration-fast) ease; white-space: nowrap;
 }
 #toolbar button:hover { background: rgba(255,255,255,0.14); color: #fff; }
@@ -95,7 +96,7 @@ body {
 #toolbar .layout-controls.visible { display: flex; }
 
 /* ─── Layout ─── */
-#app { display: flex; margin-top: 52px; height: calc(100vh - 52px); }
+#app { display: flex; flex: 1; min-height: 0; }
 #report-pane { flex: 1; position: relative; background: var(--surface); overflow: hidden; }
 #report-iframe { width: 100%; height: 100%; border: none; display: none; }
 #drop-zone-container { width: 100%; height: 100%; display: flex; }
@@ -354,24 +355,28 @@ body {
 
 <div id="toolbar">
   <h1>Report Annotator</h1>
+  <div class="toolbar-sep"></div>
   <button class="mode-toggle active" id="mode-btn" onclick="toggleMode()">Annotate: ON</button>
   <button class="btn-layout" id="layout-btn" onclick="toggleLayoutMode()">Layout</button>
+  <button class="btn-edit" id="edit-btn" onclick="toggleEditor()">Edit HTML</button>
   <div class="layout-controls" id="layout-controls">
-    <button class="btn-layout-action" onclick="undoLayoutMove()" title="Undo last move">Undo</button>
-    <button class="btn-layout-action" onclick="resetAllLayout()" title="Reset all positions">Reset</button>
-    <span class="count" id="layout-count">0 moves</span>
+    <div class="toolbar-sep"></div>
+    <button class="btn-layout-action" onclick="undoLayoutMove()" title="Undo last change">Undo</button>
+    <button class="btn-layout-action" onclick="resetAllLayout()" title="Reset all changes">Reset</button>
+    <button class="btn-layout-action" onclick="selectAllLayout()">All</button>
+    <button class="btn-layout-action" onclick="clearLayoutSelection()">None</button>
+    <span class="count" id="selection-count"></span>
+    <span class="count" id="layout-count">0 changes</span>
+    <button class="btn-layout-action" style="background:rgba(37,99,235,0.15);color:#60a5fa;" onclick="downloadHTML()" title="Save edited HTML">Save HTML</button>
   </div>
   <span class="count" id="count-label">0 annotations</span>
   <span class="reviewer-name" id="reviewer-label" onclick="promptReviewerName()" title="Click to change reviewer name" style="display:none"></span>
-  <div class="toolbar-sep"></div>
-  <button class="btn-edit" id="edit-btn" onclick="toggleEditor()">Edit HTML</button>
   <div class="spacer"></div>
-  <button class="btn-danger" onclick="clearAll()">Clear All</button>
-  <div class="toolbar-sep"></div>
-  <button class="btn-claude" onclick="actionClaude()">Action with Claude Code</button>
-  <button class="btn-md" onclick="copyMarkdown()">Copy Markdown</button>
-  <button class="btn-copy" onclick="copyJSON()">Copy JSON</button>
-  <button class="btn-export" onclick="exportJSON()">Export JSON</button>
+  <button class="btn-claude" onclick="actionClaude()">Claude Code</button>
+  <button class="btn-md" onclick="copyMarkdown()">Markdown</button>
+  <button class="btn-copy" onclick="copyJSON()">JSON</button>
+  <button class="btn-export" onclick="exportJSON()">Export</button>
+  <button class="btn-danger" onclick="clearAll()">Clear</button>
 </div>
 
 <button id="sidebar-toggle" class="shifted" onclick="toggleSidebar()" title="Toggle annotations panel">&#9664;</button>
@@ -523,10 +528,19 @@ const ANNO_STYLES = `
   .annotator-annotated { /* no permanent visual — only marked for tracking */ }
   .annotator-card-hover { outline: 2px solid #f59e0b !important; outline-offset: 2px !important; background: rgba(245,158,11,0.12) !important; transition: outline 0.15s ease, background 0.15s ease; }
   /* Layout mode */
-  .layout-mode-active * { cursor: move !important; }
+  .layout-mode-active *:not(.layout-editing):not(.layout-editing *):not(.layout-format-toolbar):not(.layout-format-toolbar *) { cursor: move !important; }
   .layout-draggable-hover { outline: 2px solid #10b981 !important; outline-offset: 1px !important; cursor: move !important; }
-  .layout-dragging { opacity: 0.85 !important; outline: 2px solid #10b981 !important; outline-offset: 1px !important; box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important; z-index: 9999 !important; position: relative !important; }
+  .layout-dragging { opacity: 0.85 !important; outline: 2px solid #10b981 !important; outline-offset: 1px !important; box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important; z-index: 9999 !important; }
   .layout-moved { outline: 1px dashed rgba(16,185,129,0.4) !important; outline-offset: 1px !important; }
+  .layout-resizing { outline: 2px solid #f59e0b !important; outline-offset: 1px !important; box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important; z-index: 9999 !important; }
+  .layout-editing { outline: 2px solid #f59e0b !important; outline-offset: 2px !important; cursor: text !important; }
+  .layout-editing * { cursor: text !important; }
+  .layout-format-toolbar { position: absolute; z-index: 100000; display: flex; gap: 2px; padding: 4px 6px; background: rgba(9,9,11,0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+  .layout-format-toolbar button { background: transparent; border: 1px solid transparent; color: #d4d4d8; cursor: pointer; padding: 4px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 1; min-width: 26px; text-align: center; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+  .layout-format-toolbar button:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.15); }
+  .layout-format-toolbar button:active { background: rgba(255,255,255,0.15); }
+  .layout-format-toolbar .fmt-sep { width: 1px; background: rgba(255,255,255,0.1); margin: 2px 3px; }
+  .layout-selected { outline: 2px dashed #2563eb !important; outline-offset: 2px !important; background: rgba(37,99,235,0.06) !important; }
 `;
 
 // ─── Storage helpers ───
@@ -906,9 +920,35 @@ function toggleMode() {
 
 // ─── Layout mode ───
 let layoutMode = false;
-let layoutMoveStack = []; // undo stack: { el, prevTransform }
+let layoutMoveStack = []; // undo stack: { type:'move'|'resize'|'text', el, prev* }
 let layoutDragState = null; // { el, startX, startY, origX, origY }
+let layoutResizeState = null; // { el, handle, startX, startY, origW, origH, origTx, origTy, prev* }
 let layoutHoveredEl = null;
+let layoutEditingEl = null; // currently text-editing element
+let layoutFormatToolbar = null; // toolbar DOM element
+let layoutSelectedEls = new Set(); // multi-select set
+let layoutGroupDragState = null; // { els: [{el, origX, origY}], startX, startY }
+
+const RESIZE_THRESHOLD = 12; // px from edge to trigger resize
+const RESIZE_CURSORS = { nw:'nw-resize', n:'n-resize', ne:'ne-resize', e:'e-resize', se:'se-resize', s:'s-resize', sw:'sw-resize', w:'w-resize' };
+
+function detectEdge(el, clientX, clientY) {
+  const r = el.getBoundingClientRect();
+  const t = RESIZE_THRESHOLD;
+  const nearL = clientX - r.left < t;
+  const nearR = r.right - clientX < t;
+  const nearT = clientY - r.top < t;
+  const nearB = r.bottom - clientY < t;
+  if (nearT && nearL) return 'nw';
+  if (nearT && nearR) return 'ne';
+  if (nearB && nearR) return 'se';
+  if (nearB && nearL) return 'sw';
+  if (nearT) return 'n';
+  if (nearB) return 's';
+  if (nearR) return 'e';
+  if (nearL) return 'w';
+  return null;
+}
 
 function toggleLayoutMode() {
   layoutMode = !layoutMode;
@@ -930,6 +970,7 @@ function toggleLayoutMode() {
     } else {
       iframeDoc.body.classList.remove('layout-mode-active');
       removeLayoutListeners(iframeDoc);
+      clearLayoutSelection();
       if (layoutHoveredEl) { layoutHoveredEl.classList.remove('layout-draggable-hover'); layoutHoveredEl = null; }
     }
   } catch(e) {}
@@ -939,6 +980,10 @@ function findLayoutTarget(el, doc) {
   let cur = el;
   const body = doc.body;
   while (cur && cur !== body) {
+    // Skip format toolbar — it's internal UI
+    if (cur.classList && cur.classList.contains('layout-format-toolbar')) {
+      cur = cur.parentElement; continue;
+    }
     const tag = cur.tagName;
     if (['H1','H2','H3','H4','P','LI','DIV','SPAN','UL','OL','TABLE','SECTION','FIGURE','BLOCKQUOTE','IMG','CANVAS','SVG'].includes(tag)) {
       // Prefer reasonably-sized containers
@@ -950,21 +995,59 @@ function findLayoutTarget(el, doc) {
 }
 
 function _layoutMouseMove(e) {
+  // Active resize
+  if (layoutResizeState) {
+    const { el, handle, startX, startY, origW, origH, origTx, origTy } = layoutResizeState;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    let newW = origW, newH = origH, tx = origTx, ty = origTy;
+    if (handle.includes('e')) newW = origW + dx;
+    if (handle.includes('w')) { newW = origW - dx; tx = origTx + dx; }
+    if (handle.includes('s')) newH = origH + dy;
+    if (handle.includes('n')) { newH = origH - dy; ty = origTy + dy; }
+    newW = Math.max(20, newW); newH = Math.max(20, newH);
+    el.style.width = newW + 'px';
+    el.style.height = newH + 'px';
+    el.style.minWidth = newW + 'px';
+    el.style.minHeight = newH + 'px';
+    el.style.maxWidth = newW + 'px';
+    if (handle.includes('w') || handle.includes('n')) {
+      el.style.transform = `translate(${tx}px, ${ty}px)`;
+    }
+    return;
+  }
+  // Active group drag (multi-select move)
+  if (layoutGroupDragState) {
+    const dx = e.clientX - layoutGroupDragState.startX;
+    const dy = e.clientY - layoutGroupDragState.startY;
+    layoutGroupDragState.els.forEach(({ el, origX, origY }) => {
+      el.style.transform = `translate(${origX + dx}px, ${origY + dy}px)`;
+    });
+    return;
+  }
+  // Active drag (move)
   if (layoutDragState) {
-    // Dragging
     const dx = e.clientX - layoutDragState.startX;
     const dy = e.clientY - layoutDragState.startY;
     layoutDragState.el.style.transform = `translate(${layoutDragState.origX + dx}px, ${layoutDragState.origY + dy}px)`;
     return;
   }
+  // Hover
+  if (layoutEditingEl) return;
   const iframe = document.getElementById('report-iframe');
   const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+  // Skip format toolbar
+  if (e.target.closest && e.target.closest('.layout-format-toolbar')) return;
   const t = findLayoutTarget(e.target, iframeDoc);
   if (layoutHoveredEl && layoutHoveredEl !== t) {
     layoutHoveredEl.classList.remove('layout-draggable-hover');
+    layoutHoveredEl.style.removeProperty('cursor');
   }
   if (t) {
     t.classList.add('layout-draggable-hover');
+    // Update cursor based on edge proximity
+    const edge = detectEdge(t, e.clientX, e.clientY);
+    t.style.setProperty('cursor', edge ? RESIZE_CURSORS[edge] : 'move', 'important');
     layoutHoveredEl = t;
   } else {
     layoutHoveredEl = null;
@@ -973,14 +1056,68 @@ function _layoutMouseMove(e) {
 
 function _layoutMouseDown(e) {
   if (!layoutMode) return;
+  if (layoutEditingEl) return;
+  e.preventDefault();
+  e.stopPropagation();
+
   const iframe = document.getElementById('report-iframe');
   const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
   const t = findLayoutTarget(e.target, iframeDoc);
   if (!t) return;
-  e.preventDefault();
-  e.stopPropagation();
 
-  // Parse current transform
+  // Check if clicking near an edge → resize
+  const edge = detectEdge(t, e.clientX, e.clientY);
+  if (edge) {
+    const rect = t.getBoundingClientRect();
+    const cur = t.style.transform || '';
+    let origTx = 0, origTy = 0;
+    const m = cur.match(/translate\(\s*([-\d.]+)px,\s*([-\d.]+)px\)/);
+    if (m) { origTx = parseFloat(m[1]); origTy = parseFloat(m[2]); }
+    layoutResizeState = {
+      el: t, handle: edge, startX: e.clientX, startY: e.clientY,
+      origW: rect.width, origH: rect.height, origTx, origTy,
+      prevWidth: t.style.width, prevHeight: t.style.height,
+      prevMinWidth: t.style.minWidth, prevMinHeight: t.style.minHeight,
+      prevMaxWidth: t.style.maxWidth, prevTransform: cur,
+    };
+    t.classList.add('layout-resizing');
+    return;
+  }
+
+  // Shift+click: toggle element in/out of multi-select
+  if (e.shiftKey) {
+    if (layoutSelectedEls.has(t)) {
+      layoutSelectedEls.delete(t);
+      t.classList.remove('layout-selected');
+    } else {
+      layoutSelectedEls.add(t);
+      t.classList.add('layout-selected');
+    }
+    updateSelectionCount();
+    return;
+  }
+
+  // If clicking a selected element (no shift): start group drag
+  if (layoutSelectedEls.has(t) && layoutSelectedEls.size > 1) {
+    const els = [];
+    layoutSelectedEls.forEach(el => {
+      const curT = el.style.transform || '';
+      let ox = 0, oy = 0;
+      const mt = curT.match(/translate\(\s*([-\d.]+)px,\s*([-\d.]+)px\)/);
+      if (mt) { ox = parseFloat(mt[1]); oy = parseFloat(mt[2]); }
+      els.push({ el, origX: ox, origY: oy, prevTransform: curT });
+      el.classList.add('layout-dragging');
+    });
+    layoutGroupDragState = { els, startX: e.clientX, startY: e.clientY };
+    return;
+  }
+
+  // Regular click on non-selected element: clear selection, single drag
+  if (layoutSelectedEls.size > 0 && !layoutSelectedEls.has(t)) {
+    clearLayoutSelection();
+  }
+
+  // Parse current transform for move
   const cur = t.style.transform;
   let origX = 0, origY = 0;
   const m = cur.match(/translate\(\s*([-\d.]+)px,\s*([-\d.]+)px\)/);
@@ -992,62 +1129,317 @@ function _layoutMouseDown(e) {
 }
 
 function _layoutMouseUp(e) {
+  // Resize end
+  if (layoutResizeState) {
+    const rs = layoutResizeState;
+    rs.el.classList.remove('layout-resizing');
+    rs.el.classList.add('layout-moved');
+    layoutMoveStack.push({
+      type: 'resize', el: rs.el,
+      prevWidth: rs.prevWidth, prevHeight: rs.prevHeight,
+      prevMinWidth: rs.prevMinWidth, prevMinHeight: rs.prevMinHeight,
+      prevMaxWidth: rs.prevMaxWidth, prevTransform: rs.prevTransform,
+    });
+    updateLayoutCount();
+    layoutResizeState = null;
+    return;
+  }
+  // Group move end
+  if (layoutGroupDragState) {
+    const entries = [];
+    layoutGroupDragState.els.forEach(({ el, prevTransform }) => {
+      el.classList.remove('layout-dragging');
+      const newTransform = el.style.transform;
+      if (newTransform !== prevTransform) {
+        el.classList.add('layout-moved');
+        entries.push({ el, prevTransform });
+      }
+    });
+    if (entries.length > 0) {
+      layoutMoveStack.push({ type: 'group-move', entries });
+      updateLayoutCount();
+    }
+    layoutGroupDragState = null;
+    return;
+  }
+  // Move end
   if (!layoutDragState) return;
   const { el, prevTransform } = layoutDragState;
   el.classList.remove('layout-dragging');
-
-  // Check if it actually moved
   const newTransform = el.style.transform;
   if (newTransform !== prevTransform) {
     el.classList.add('layout-moved');
-    layoutMoveStack.push({ el, prevTransform });
+    layoutMoveStack.push({ type: 'move', el, prevTransform });
     updateLayoutCount();
   }
   layoutDragState = null;
+}
+
+// ─── Text editing in layout mode ───
+function _layoutDblClick(e) {
+  if (!layoutMode) return;
+  const iframe = document.getElementById('report-iframe');
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+  const t = findLayoutTarget(e.target, iframeDoc);
+  if (!t) return;
+  e.preventDefault();
+  e.stopPropagation();
+  enterTextEdit(t, iframeDoc);
+}
+
+function enterTextEdit(el, iframeDoc) {
+  if (layoutEditingEl) exitTextEdit(iframeDoc);
+  clearLayoutSelection();
+  layoutEditingEl = el;
+  layoutEditingEl._prevHTML = el.innerHTML;
+  el.contentEditable = 'true';
+  el.classList.add('layout-editing');
+  el.focus();
+  showFormatToolbar(el, iframeDoc);
+}
+
+function exitTextEdit(iframeDoc) {
+  if (!layoutEditingEl) return;
+  const el = layoutEditingEl;
+  el.contentEditable = 'false';
+  el.classList.remove('layout-editing');
+  // Push undo entry if content changed
+  if (el.innerHTML !== el._prevHTML) {
+    layoutMoveStack.push({ type: 'text', el, prevHTML: el._prevHTML });
+    el.classList.add('layout-moved');
+    updateLayoutCount();
+  }
+  delete el._prevHTML;
+  layoutEditingEl = null;
+  removeFormatToolbar();
+}
+
+function showFormatToolbar(el, iframeDoc) {
+  removeFormatToolbar();
+  const tb = iframeDoc.createElement('div');
+  tb.className = 'layout-format-toolbar';
+
+  const btns = [
+    { label: 'B', title: 'Bold', action: () => iframeDoc.execCommand('bold') },
+    { label: 'I', title: 'Italic', style: 'font-style:italic', action: () => iframeDoc.execCommand('italic') },
+    { label: 'U', title: 'Underline', style: 'text-decoration:underline', action: () => iframeDoc.execCommand('underline') },
+    'sep',
+    { label: '\u2190', title: 'Align Left', action: () => { el.style.textAlign = 'left'; } },
+    { label: '\u2194', title: 'Align Center', action: () => { el.style.textAlign = 'center'; } },
+    { label: '\u2192', title: 'Align Right', action: () => { el.style.textAlign = 'right'; } },
+    'sep',
+    { label: '\u2191', title: 'Vertical Align Top', action: () => { el.style.display = 'flex'; el.style.alignItems = 'flex-start'; } },
+    { label: '\u2195', title: 'Vertical Align Middle', action: () => { el.style.display = 'flex'; el.style.alignItems = 'center'; } },
+    { label: '\u2193', title: 'Vertical Align Bottom', action: () => { el.style.display = 'flex'; el.style.alignItems = 'flex-end'; } },
+    'sep',
+    { label: 'A+', title: 'Increase font size', action: () => changeFontSize(el, iframeDoc, 2) },
+    { label: 'A\u2212', title: 'Decrease font size', style: 'font-size:11px', action: () => changeFontSize(el, iframeDoc, -2) },
+  ];
+
+  btns.forEach(def => {
+    if (def === 'sep') {
+      const sep = iframeDoc.createElement('div');
+      sep.className = 'fmt-sep';
+      tb.appendChild(sep);
+      return;
+    }
+    const btn = iframeDoc.createElement('button');
+    btn.textContent = def.label;
+    btn.title = def.title;
+    if (def.style) btn.style.cssText += def.style;
+    btn.addEventListener('mousedown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      def.action();
+    });
+    tb.appendChild(btn);
+  });
+
+  // Position above the element
+  const rect = el.getBoundingClientRect();
+  const scrollY = iframeDoc.defaultView.scrollY || iframeDoc.documentElement.scrollTop || 0;
+  const scrollX = iframeDoc.defaultView.scrollX || iframeDoc.documentElement.scrollLeft || 0;
+  tb.style.left = (rect.left + scrollX) + 'px';
+  tb.style.top = (rect.top + scrollY - 42) + 'px';
+
+  iframeDoc.body.appendChild(tb);
+  layoutFormatToolbar = tb;
+}
+
+function removeFormatToolbar() {
+  if (layoutFormatToolbar) {
+    try { layoutFormatToolbar.remove(); } catch(e) {}
+    layoutFormatToolbar = null;
+  }
+}
+
+function changeFontSize(el, iframeDoc, delta) {
+  const sel = iframeDoc.defaultView.getSelection();
+  if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+    // Wrap selection in a span with new size
+    const range = sel.getRangeAt(0);
+    const span = iframeDoc.createElement('span');
+    const parentEl = range.commonAncestorContainer.nodeType === 3
+      ? range.commonAncestorContainer.parentElement
+      : range.commonAncestorContainer;
+    const computed = iframeDoc.defaultView.getComputedStyle(parentEl);
+    const current = parseFloat(computed.fontSize) || 16;
+    const newSize = Math.max(8, current + delta);
+    span.style.fontSize = newSize + 'px';
+    range.surroundContents(span);
+  } else {
+    // No selection — change entire element
+    const computed = iframeDoc.defaultView.getComputedStyle(el);
+    const current = parseFloat(computed.fontSize) || 16;
+    el.style.fontSize = Math.max(8, current + delta) + 'px';
+  }
+}
+
+function _layoutClickOutside(e) {
+  if (!layoutEditingEl) return;
+  // If click is on the toolbar or the editing element, ignore
+  if (layoutFormatToolbar && layoutFormatToolbar.contains(e.target)) return;
+  if (layoutEditingEl.contains(e.target)) return;
+  const iframe = document.getElementById('report-iframe');
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+  exitTextEdit(iframeDoc);
+}
+
+function _layoutKeydownForEdit(e) {
+  if (e.key === 'Escape') {
+    if (layoutEditingEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      const iframe = document.getElementById('report-iframe');
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      exitTextEdit(iframeDoc);
+    } else if (layoutSelectedEls.size > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearLayoutSelection();
+    }
+    return;
+  }
 }
 
 function setupLayoutListeners(doc) {
   doc.addEventListener('mousemove', _layoutMouseMove, true);
   doc.addEventListener('mousedown', _layoutMouseDown, true);
   doc.addEventListener('mouseup', _layoutMouseUp, true);
+  doc.addEventListener('dblclick', _layoutDblClick, true);
+  doc.addEventListener('mousedown', _layoutClickOutside, false);
+  doc.addEventListener('keydown', _layoutKeydownForEdit, true);
 }
 
 function removeLayoutListeners(doc) {
   doc.removeEventListener('mousemove', _layoutMouseMove, true);
   doc.removeEventListener('mousedown', _layoutMouseDown, true);
   doc.removeEventListener('mouseup', _layoutMouseUp, true);
+  doc.removeEventListener('dblclick', _layoutDblClick, true);
+  doc.removeEventListener('mousedown', _layoutClickOutside, false);
+  doc.removeEventListener('keydown', _layoutKeydownForEdit, true);
+  exitTextEdit(doc);
 }
 
 function undoLayoutMove() {
   if (layoutMoveStack.length === 0) { toast('Nothing to undo'); return; }
-  const { el, prevTransform } = layoutMoveStack.pop();
-  el.style.transform = prevTransform;
-  if (!prevTransform) el.classList.remove('layout-moved');
+  const entry = layoutMoveStack.pop();
+  if (entry.type === 'group-move') {
+    entry.entries.forEach(({ el, prevTransform }) => {
+      el.style.transform = prevTransform;
+      const hasOther = layoutMoveStack.some(e =>
+        e.type === 'group-move' ? e.entries.some(ge => ge.el === el) : e.el === el
+      );
+      if (!hasOther) el.classList.remove('layout-moved');
+    });
+  } else if (entry.type === 'text') {
+    entry.el.innerHTML = entry.prevHTML;
+  } else if (entry.type === 'resize') {
+    entry.el.style.width = entry.prevWidth;
+    entry.el.style.height = entry.prevHeight;
+    entry.el.style.minWidth = entry.prevMinWidth;
+    entry.el.style.minHeight = entry.prevMinHeight;
+    entry.el.style.maxWidth = entry.prevMaxWidth;
+    entry.el.style.transform = entry.prevTransform;
+  } else {
+    entry.el.style.transform = entry.prevTransform;
+  }
+  if (entry.type !== 'group-move') {
+    // Remove moved marker if no remaining changes for this element
+    const hasOther = layoutMoveStack.some(e =>
+      e.type === 'group-move' ? e.entries.some(ge => ge.el === entry.el) : e.el === entry.el
+    );
+    if (!hasOther) entry.el.classList.remove('layout-moved');
+  }
   updateLayoutCount();
-  toast('Undid last move');
+  toast('Undid last change');
 }
 
 function resetAllLayout() {
-  if (layoutMoveStack.length === 0) { toast('No moves to reset'); return; }
-  // Collect all unique elements and restore to original (no transform)
-  const seen = new Set();
-  // Replay from bottom to get original transforms
+  if (layoutMoveStack.length === 0) { toast('No changes to reset'); return; }
+  // First entry per element has the TRUE original values
   const originals = new Map();
-  layoutMoveStack.forEach(({ el, prevTransform }, i) => {
-    if (!originals.has(el)) originals.set(el, prevTransform);
+  layoutMoveStack.forEach(entry => {
+    if (entry.type === 'group-move') {
+      entry.entries.forEach(ge => {
+        if (!originals.has(ge.el)) originals.set(ge.el, ge);
+      });
+    } else {
+      if (!originals.has(entry.el)) originals.set(entry.el, entry);
+    }
   });
-  // But the very first entry for each element has the TRUE original
-  originals.forEach((originalTransform, el) => {
-    el.style.transform = '';
+  originals.forEach((entry, el) => {
+    if (entry.type === 'text') {
+      el.innerHTML = entry.prevHTML;
+    } else {
+      el.style.transform = entry.prevTransform || '';
+      if (entry.type === 'resize') {
+        el.style.width = entry.prevWidth;
+        el.style.height = entry.prevHeight;
+        el.style.minWidth = entry.prevMinWidth;
+        el.style.minHeight = entry.prevMinHeight;
+        el.style.maxWidth = entry.prevMaxWidth;
+      }
+    }
     el.classList.remove('layout-moved');
   });
   layoutMoveStack = [];
   updateLayoutCount();
-  toast('Reset all positions');
+  toast('Reset all changes');
+}
+
+function clearLayoutSelection() {
+  layoutSelectedEls.forEach(el => el.classList.remove('layout-selected'));
+  layoutSelectedEls.clear();
+  updateSelectionCount();
+}
+
+function selectAllLayout() {
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const children = Array.from(iframeDoc.body.children);
+    children.forEach(el => {
+      if (el.tagName === 'STYLE' || el.tagName === 'SCRIPT' || el.tagName === 'LINK') return;
+      if (el.classList.contains('layout-format-toolbar')) return;
+      el.classList.add('layout-selected');
+      layoutSelectedEls.add(el);
+    });
+    updateSelectionCount();
+  } catch(e) {}
+}
+
+function updateSelectionCount() {
+  const countEl = document.getElementById('selection-count');
+  if (layoutSelectedEls.size > 0) {
+    countEl.textContent = `${layoutSelectedEls.size} selected`;
+  } else {
+    countEl.textContent = '';
+  }
 }
 
 function updateLayoutCount() {
-  document.getElementById('layout-count').textContent = `${layoutMoveStack.length} move${layoutMoveStack.length !== 1 ? 's' : ''}`;
+  document.getElementById('layout-count').textContent = `${layoutMoveStack.length} change${layoutMoveStack.length !== 1 ? 's' : ''}`;
 }
 
 // ─── Comment box ───
@@ -1443,8 +1835,13 @@ function downloadHTML() {
       const iframe = document.getElementById('report-iframe');
       const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
       // Remove annotator classes before export
-      iframeDoc.querySelectorAll('.layout-moved,.layout-draggable-hover,.layout-dragging,.layout-mode-active,.annotator-annotated,.annotator-card-hover').forEach(el => {
-        el.classList.remove('layout-moved','layout-draggable-hover','layout-dragging','layout-mode-active','annotator-annotated','annotator-card-hover');
+      // Remove resize handles and annotator classes before export
+      // Exit text edit mode before export
+      exitTextEdit(iframeDoc);
+      iframeDoc.querySelectorAll('.layout-format-toolbar').forEach(h => h.remove());
+      iframeDoc.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+      iframeDoc.querySelectorAll('.layout-moved,.layout-draggable-hover,.layout-dragging,.layout-resizing,.layout-mode-active,.layout-editing,.layout-selected,.annotator-annotated,.annotator-card-hover').forEach(el => {
+        el.classList.remove('layout-moved','layout-draggable-hover','layout-dragging','layout-resizing','layout-mode-active','layout-editing','layout-selected','annotator-annotated','annotator-card-hover');
       });
       html = '<!DOCTYPE html>\n<html>' + iframeDoc.documentElement.innerHTML + '</html>';
     } catch(e) {}
