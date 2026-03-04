@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report Annotator</title>
+<style>
+:root {
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  --gray-50: #fafafa; --gray-100: #f4f4f5; --gray-200: #e4e4e7;
+  --gray-300: #d4d4d8; --gray-400: #a1a1aa; --gray-500: #71717a;
+  --gray-600: #52525b; --gray-700: #3f3f46; --gray-800: #27272a;
+  --gray-900: #18181b; --gray-950: #09090b;
+  --accent: #2563eb; --accent-hover: #1d4ed8;
+  --accent-light: rgba(37, 99, 235, 0.08);
+  --danger: #dc2626; --danger-hover: #b91c1c;
+  --success: #16a34a; --success-hover: #15803d;
+  --warning: #f59e0b; --warning-light: rgba(245, 158, 11, 0.12);
+  --surface: #ffffff; --border: #e4e4e7;
+  --toolbar-bg: rgba(9, 9, 11, 0.95);
+  --sidebar-width: 400px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms; --duration-normal: 250ms; --duration-slow: 350ms;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
+  --shadow-xl: 0 20px 50px rgba(0,0,0,0.12);
+  /* Annotation type colors */
+  --type-question: #2563eb;
+  --type-issue: #dc2626;
+  --type-change: #d97706;
+  --type-approval: #16a34a;
+  --type-highlight: #7c3aed;
+  /* Priority colors */
+  --pri-high: #dc2626;
+  --pri-medium: #f59e0b;
+  --pri-low: #16a34a;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font); height: 100vh; overflow: hidden;
+  background: var(--gray-50); color: var(--gray-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Toolbar ─── */
+#toolbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 52px;
+  background: var(--toolbar-bg); backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px); color: #fff;
+  padding: 0 20px; display: flex; align-items: center; gap: 10px;
+  z-index: 10001; border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+#toolbar h1 { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; opacity: 0.9; }
+#toolbar .spacer { flex: 1; }
+#toolbar button {
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.85); padding: 6px 14px; border-radius: 6px;
+  cursor: pointer; font-size: 12px; font-weight: 500; font-family: var(--font);
+  transition: all var(--duration-fast) ease; white-space: nowrap;
+}
+#toolbar button:hover { background: rgba(255,255,255,0.14); color: #fff; }
+#toolbar .btn-export { background: rgba(22,163,74,0.2); border-color: rgba(22,163,74,0.3); color: #4ade80; }
+#toolbar .btn-export:hover { background: rgba(22,163,74,0.3); color: #86efac; }
+#toolbar .btn-copy { background: rgba(37,99,235,0.2); border-color: rgba(37,99,235,0.3); color: #93c5fd; }
+#toolbar .btn-copy:hover { background: rgba(37,99,235,0.3); color: #bfdbfe; }
+#toolbar .btn-md { background: rgba(139,92,246,0.2); border-color: rgba(139,92,246,0.3); color: #c4b5fd; }
+#toolbar .btn-md:hover { background: rgba(139,92,246,0.3); color: #ddd6fe; }
+#toolbar .btn-claude { background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.3); color: #fbbf24; }
+#toolbar .btn-claude:hover { background: rgba(245,158,11,0.3); color: #fde68a; }
+#toolbar .count { font-size: 12px; color: rgba(255,255,255,0.4); font-variant-numeric: tabular-nums; }
+#toolbar .mode-toggle { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.3); color: #fbbf24; font-weight: 600; }
+#toolbar .mode-toggle:hover { background: rgba(245,158,11,0.25); }
+#toolbar .mode-toggle.active { background: rgba(220,38,38,0.25); border-color: rgba(220,38,38,0.4); color: #fca5a5; }
+#toolbar .mode-toggle.active:hover { background: rgba(220,38,38,0.35); }
+#toolbar .btn-edit { background: rgba(139,92,246,0.2); border-color: rgba(139,92,246,0.3); color: #c4b5fd; }
+#toolbar .btn-edit:hover { background: rgba(139,92,246,0.3); }
+#toolbar .btn-edit.active { background: rgba(139,92,246,0.35); border-color: rgba(139,92,246,0.5); }
+.toolbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.1); flex-shrink: 0; }
+#toolbar .reviewer-name {
+  font-size: 11px; color: rgba(255,255,255,0.45); padding: 4px 10px;
+  background: rgba(255,255,255,0.05); border-radius: 4px; cursor: pointer;
+  transition: all var(--duration-fast) ease;
+}
+#toolbar .reviewer-name:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+#toolbar .btn-danger { background: rgba(220,38,38,0.15); border-color: rgba(220,38,38,0.25); color: #fca5a5; }
+#toolbar .btn-danger:hover { background: rgba(220,38,38,0.25); color: #fecaca; }
+
+/* ─── Layout ─── */
+#app { display: flex; margin-top: 52px; height: calc(100vh - 52px); }
+#report-pane { flex: 1; position: relative; background: var(--surface); overflow: hidden; }
+#report-iframe { width: 100%; height: 100%; border: none; display: none; }
+#drop-zone-container { width: 100%; height: 100%; display: flex; }
+
+/* ─── Sidebar ─── */
+#sidebar {
+  width: var(--sidebar-width); min-width: 0; background: var(--surface);
+  border-left: 1px solid var(--border); display: flex; flex-direction: column;
+  overflow: hidden; transition: width var(--duration-slow) var(--ease-out);
+}
+#sidebar.collapsed { width: 0; border-left-color: transparent; }
+#sidebar.collapsed > * { opacity: 0; pointer-events: none; }
+#sidebar-toggle {
+  position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+  z-index: 10001; width: 20px; height: 56px; background: var(--gray-900);
+  color: rgba(255,255,255,0.5); border: none; border-radius: 8px 0 0 8px;
+  cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center;
+  transition: right var(--duration-slow) var(--ease-out), background var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+#sidebar-toggle:hover { background: var(--gray-700); color: rgba(255,255,255,0.9); }
+#sidebar-toggle.shifted { right: var(--sidebar-width); }
+#sidebar-header {
+  padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+  font-weight: 600; font-size: 13px; letter-spacing: -0.01em; color: var(--gray-900);
+  display: flex; align-items: center; gap: 8px;
+}
+#sidebar-header::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; flex-shrink: 0; }
+#annotations-list { flex: 1; overflow-y: auto; padding: 12px; }
+
+/* ─── Annotation Cards ─── */
+.anno-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 8px; position: relative; cursor: pointer;
+  transition: all var(--duration-fast) ease;
+}
+.anno-card:hover { border-color: var(--gray-300); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+.anno-card .anno-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.anno-card .anno-idx {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; background: var(--accent-light); color: var(--accent);
+  border-radius: 6px; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.anno-card .anno-type-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.anno-card .anno-type-badge.type-question { background: rgba(37,99,235,0.1); color: var(--type-question); }
+.anno-card .anno-type-badge.type-issue { background: rgba(220,38,38,0.1); color: var(--type-issue); }
+.anno-card .anno-type-badge.type-change { background: rgba(217,119,6,0.1); color: var(--type-change); }
+.anno-card .anno-type-badge.type-approval { background: rgba(22,163,74,0.1); color: var(--type-approval); }
+.anno-card .anno-type-badge.type-highlight { background: rgba(124,58,237,0.1); color: var(--type-highlight); }
+.anno-card .anno-pri-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.anno-card .anno-pri-dot.pri-high { background: var(--pri-high); }
+.anno-card .anno-pri-dot.pri-medium { background: var(--pri-medium); }
+.anno-card .anno-pri-dot.pri-low { background: var(--pri-low); }
+.anno-card .anno-section { font-size: 11px; color: var(--gray-400); margin-top: 6px; line-height: 1.4; }
+.anno-card .anno-snippet { font-size: 12px; color: var(--gray-500); margin-top: 6px; font-style: italic; max-height: 36px; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.anno-card .anno-comment { font-size: 13px; margin-top: 8px; line-height: 1.5; color: var(--gray-800); }
+.anno-card .anno-actions {
+  position: absolute; top: 10px; right: 10px; display: flex; gap: 2px;
+}
+.anno-card .anno-btn {
+  background: none; border: none; cursor: pointer; color: var(--gray-300);
+  font-size: 14px; line-height: 1; width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 6px; transition: all var(--duration-fast) ease;
+}
+.anno-card .anno-btn:hover { background: var(--gray-100); color: var(--gray-600); }
+.anno-card .anno-btn.anno-delete:hover { color: var(--danger); background: rgba(220,38,38,0.06); }
+.anno-edit-area { width: 100%; margin-top: 8px; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: var(--font); line-height: 1.5; color: var(--gray-900); background: var(--gray-50); resize: vertical; outline: none; min-height: 48px; }
+.anno-edit-area:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); background: var(--surface); }
+.anno-edit-actions { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+.anno-edit-actions button { padding: 4px 12px; border-radius: 5px; border: none; cursor: pointer; font-size: 11px; font-weight: 500; font-family: var(--font); transition: all var(--duration-fast) ease; }
+.anno-edit-actions .anno-edit-save { background: var(--accent); color: #fff; }
+.anno-edit-actions .anno-edit-save:hover { background: var(--accent-hover); }
+.anno-edit-actions .anno-edit-cancel { background: var(--gray-100); color: var(--gray-600); }
+.anno-edit-actions .anno-edit-cancel:hover { background: var(--gray-200); }
+.anno-empty { text-align: center; color: var(--gray-400); padding: 48px 24px; font-size: 13px; line-height: 1.7; }
+
+/* ─── Comment Popover ─── */
+#comment-box {
+  display: none; position: fixed; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px; width: 380px; box-shadow: var(--shadow-xl);
+  z-index: 10002; animation: commentSlideIn var(--duration-normal) var(--ease-out);
+}
+@keyframes commentSlideIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+#comment-box textarea {
+  width: 100%; height: 72px; border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 12px; font-size: 13px; resize: vertical; font-family: var(--font);
+  line-height: 1.5; color: var(--gray-900); background: var(--gray-50);
+  transition: border-color var(--duration-fast) ease; outline: none;
+}
+#comment-box textarea:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+#comment-box .cb-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+#comment-box .cb-actions button { padding: 6px 16px; border-radius: 7px; border: none; cursor: pointer; font-size: 12px; font-weight: 500; font-family: var(--font); transition: all var(--duration-fast) ease; }
+#comment-box .cb-save { background: var(--accent); color: #fff; }
+#comment-box .cb-save:hover { background: var(--accent-hover); }
+#comment-box .cb-cancel { background: var(--gray-100); color: var(--gray-600); }
+#comment-box .cb-cancel:hover { background: var(--gray-200); }
+#comment-box .cb-path { font-size: 11px; color: var(--gray-400); margin-bottom: 10px; word-break: break-all; font-family: var(--font-mono); line-height: 1.4; }
+#comment-box .cb-hint { font-size: 11px; color: var(--gray-400); margin-top: 8px; }
+#comment-box .cb-hint kbd { display: inline-block; padding: 1px 5px; font-size: 10px; font-family: var(--font-mono); background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: 4px; }
+
+/* ─── Pill selectors ─── */
+.pill-row { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.pill-row .pill-label { font-size: 11px; color: var(--gray-500); font-weight: 600; margin-right: 4px; white-space: nowrap; }
+.pill-btn {
+  padding: 3px 10px; border-radius: 12px; border: 1px solid var(--gray-200);
+  background: var(--surface); color: var(--gray-500); font-size: 11px;
+  font-weight: 500; cursor: pointer; font-family: var(--font);
+  transition: all var(--duration-fast) ease; outline: none;
+}
+.pill-btn:hover { border-color: var(--gray-300); color: var(--gray-700); }
+.pill-btn:focus-visible { box-shadow: 0 0 0 2px rgba(37,99,235,0.3); }
+.pill-btn.selected { color: #fff; border-color: transparent; }
+.pill-btn.selected[data-value="Question"] { background: var(--type-question); }
+.pill-btn.selected[data-value="Data Issue"] { background: var(--type-issue); }
+.pill-btn.selected[data-value="Change Request"] { background: var(--type-change); }
+.pill-btn.selected[data-value="Approval"] { background: var(--type-approval); }
+.pill-btn.selected[data-value="Highlight"] { background: var(--type-highlight); }
+.pill-btn.selected[data-value="High"] { background: var(--pri-high); }
+.pill-btn.selected[data-value="Medium"] { background: var(--pri-medium); }
+.pill-btn.selected[data-value="Low"] { background: var(--pri-low); }
+
+/* ─── Toast ─── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--gray-900); color: #fff; padding: 10px 24px; border-radius: 10px;
+  font-size: 13px; font-weight: 500; z-index: 99999; pointer-events: none;
+  opacity: 0; box-shadow: var(--shadow-lg); transition: all var(--duration-normal) var(--ease-out);
+  max-width: 500px; text-align: center;
+}
+#toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ─── Drop Zone ─── */
+.drop-zone {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 100%; height: 100%; margin: 20px; border: 2px dashed var(--gray-200);
+  border-radius: 16px; transition: all var(--duration-normal) ease; background: var(--surface);
+}
+.drop-zone.dragover { border-color: var(--accent); background: var(--accent-light); }
+.drop-zone-icon { width: 64px; height: 64px; margin-bottom: 20px; color: var(--gray-300); }
+.drop-zone h2 { font-size: 18px; font-weight: 600; color: var(--gray-800); margin-bottom: 6px; letter-spacing: -0.02em; }
+.drop-zone p { color: var(--gray-400); font-size: 13px; line-height: 1.6; }
+.drop-zone .file-label {
+  display: inline-block; margin-top: 20px; background: var(--gray-900); color: #fff;
+  padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  font-weight: 500; font-family: var(--font); transition: all var(--duration-fast) ease;
+}
+.drop-zone .file-label:hover { background: var(--gray-700); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.drop-zone .file-hint { color: var(--gray-300); font-size: 11px; margin-top: 20px; }
+
+/* ─── HTML Editor ─── */
+#editor-pane { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+#html-editor {
+  flex: 1; width: 100%; border: none; padding: 20px; font-family: var(--font-mono);
+  font-size: 13px; line-height: 1.6; background: #1a1a2e; color: #cdd6f4;
+  resize: none; outline: none; tab-size: 2;
+}
+#editor-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #131320; border-bottom: 1px solid rgba(255,255,255,0.06); }
+#editor-toolbar button { padding: 6px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px; font-weight: 500; font-family: var(--font); transition: all var(--duration-fast) ease; }
+#editor-toolbar .btn-apply { background: var(--success); color: #fff; }
+#editor-toolbar .btn-apply:hover { background: var(--success-hover); }
+#editor-toolbar .btn-revert { background: var(--gray-700); color: rgba(255,255,255,0.8); }
+#editor-toolbar .btn-revert:hover { background: var(--gray-600); }
+#editor-toolbar .btn-download { background: var(--accent); color: #fff; }
+#editor-toolbar .btn-download:hover { background: var(--accent-hover); }
+#editor-toolbar .editor-info { font-size: 11px; color: rgba(255,255,255,0.3); margin-left: auto; }
+
+/* ─── Restore prompt ─── */
+#restore-banner {
+  display: none; position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 10px;
+  padding: 14px 20px; z-index: 10003; box-shadow: var(--shadow-lg);
+  font-size: 13px; color: var(--gray-800); max-width: 480px;
+  animation: commentSlideIn var(--duration-normal) var(--ease-out);
+}
+#restore-banner .restore-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+#restore-banner button {
+  padding: 5px 14px; border-radius: 6px; border: none; cursor: pointer;
+  font-size: 12px; font-weight: 500; font-family: var(--font); transition: all var(--duration-fast) ease;
+}
+#restore-banner .btn-restore { background: var(--accent); color: #fff; }
+#restore-banner .btn-restore:hover { background: var(--accent-hover); }
+#restore-banner .btn-dismiss { background: var(--gray-100); color: var(--gray-600); }
+#restore-banner .btn-dismiss:hover { background: var(--gray-200); }
+
+/* ─── Summary modal ─── */
+#summary-modal {
+  display: none; position: fixed; inset: 0; z-index: 10004;
+  background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+#summary-modal.visible { display: flex; }
+#summary-modal .modal-content {
+  background: var(--surface); border-radius: 14px; padding: 24px 28px;
+  max-width: 520px; width: 90%; box-shadow: var(--shadow-xl);
+  animation: commentSlideIn var(--duration-normal) var(--ease-out);
+}
+#summary-modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--gray-900); }
+#summary-modal .summary-line { font-size: 13px; color: var(--gray-600); margin-bottom: 4px; }
+#summary-modal .summary-line .badge-count {
+  display: inline-block; min-width: 20px; text-align: center; padding: 1px 6px;
+  border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 4px;
+}
+#summary-modal .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+#summary-modal button {
+  padding: 7px 18px; border-radius: 7px; border: none; cursor: pointer;
+  font-size: 12px; font-weight: 500; font-family: var(--font); transition: all var(--duration-fast) ease;
+}
+#summary-modal .btn-proceed { background: var(--accent); color: #fff; }
+#summary-modal .btn-proceed:hover { background: var(--accent-hover); }
+#summary-modal .btn-modal-cancel { background: var(--gray-100); color: var(--gray-600); }
+#summary-modal .btn-modal-cancel:hover { background: var(--gray-200); }
+
+/* ─── Reviewer prompt modal ─── */
+#reviewer-modal {
+  display: none; position: fixed; inset: 0; z-index: 10005;
+  background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+#reviewer-modal.visible { display: flex; }
+#reviewer-modal .modal-content {
+  background: var(--surface); border-radius: 14px; padding: 24px 28px;
+  max-width: 380px; width: 90%; box-shadow: var(--shadow-xl);
+  animation: commentSlideIn var(--duration-normal) var(--ease-out);
+}
+#reviewer-modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--gray-900); }
+#reviewer-modal p { font-size: 12px; color: var(--gray-500); margin-bottom: 14px; }
+#reviewer-modal input {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; font-family: var(--font); outline: none;
+  transition: border-color var(--duration-fast) ease;
+}
+#reviewer-modal input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+#reviewer-modal .modal-actions { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+#reviewer-modal button {
+  padding: 7px 18px; border-radius: 7px; border: none; cursor: pointer;
+  font-size: 12px; font-weight: 500; font-family: var(--font); transition: all var(--duration-fast) ease;
+}
+#reviewer-modal .btn-proceed { background: var(--accent); color: #fff; }
+#reviewer-modal .btn-proceed:hover { background: var(--accent-hover); }
+#reviewer-modal .btn-modal-cancel { background: var(--gray-100); color: var(--gray-600); }
+#reviewer-modal .btn-modal-cancel:hover { background: var(--gray-200); }
+
+/* ─── Scrollbar ─── */
+#annotations-list::-webkit-scrollbar { width: 6px; }
+#annotations-list::-webkit-scrollbar-track { background: transparent; }
+#annotations-list::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 3px; }
+#annotations-list::-webkit-scrollbar-thumb:hover { background: var(--gray-300); }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <h1>Report Annotator</h1>
+  <button class="mode-toggle active" id="mode-btn" onclick="toggleMode()">Annotate: ON</button>
+  <span class="count" id="count-label">0 annotations</span>
+  <span class="reviewer-name" id="reviewer-label" onclick="promptReviewerName()" title="Click to change reviewer name" style="display:none"></span>
+  <div class="toolbar-sep"></div>
+  <button class="btn-edit" id="edit-btn" onclick="toggleEditor()">Edit HTML</button>
+  <div class="spacer"></div>
+  <button class="btn-danger" onclick="clearAll()">Clear All</button>
+  <div class="toolbar-sep"></div>
+  <button class="btn-claude" onclick="actionClaude()">Action with Claude Code</button>
+  <button class="btn-md" onclick="copyMarkdown()">Copy Markdown</button>
+  <button class="btn-copy" onclick="copyJSON()">Copy JSON</button>
+  <button class="btn-export" onclick="exportJSON()">Export JSON</button>
+</div>
+
+<button id="sidebar-toggle" class="shifted" onclick="toggleSidebar()" title="Toggle annotations panel">&#9664;</button>
+
+<div id="app">
+  <div id="report-pane">
+    <div id="drop-zone-container">
+      <div class="drop-zone" id="drop-zone">
+        <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/>
+          <polyline points="9 15 12 12 15 15"/>
+        </svg>
+        <h2>Drop an HTML report here</h2>
+        <p>or select a file from your machine</p>
+        <input type="file" id="file-input" accept=".html,.htm" style="display:none">
+        <label for="file-input" class="file-label">Choose File</label>
+        <p class="file-hint">Works fully offline. No server needed.</p>
+      </div>
+    </div>
+    <iframe id="report-iframe" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
+  <div id="editor-pane">
+    <div id="editor-toolbar">
+      <button class="btn-apply" onclick="applyEdits()">Apply Changes</button>
+      <button class="btn-revert" onclick="revertEdits()">Revert</button>
+      <button class="btn-download" onclick="downloadHTML()">Download HTML</button>
+      <span class="editor-info">Edit the report HTML, then click Apply to preview</span>
+    </div>
+    <textarea id="html-editor" spellcheck="false"></textarea>
+  </div>
+
+  <div id="sidebar">
+    <div id="sidebar-header">Annotations</div>
+    <div id="annotations-list">
+      <div class="anno-empty">Toggle annotation mode, then click any element in the report to add a comment.</div>
+    </div>
+  </div>
+</div>
+
+<div id="comment-box">
+  <div class="cb-path" id="cb-path"></div>
+  <div class="pill-row" id="type-pills">
+    <span class="pill-label">Type:</span>
+    <button class="pill-btn" data-value="Question" tabindex="0" onclick="selectPill(this,'type')">Question</button>
+    <button class="pill-btn" data-value="Data Issue" tabindex="0" onclick="selectPill(this,'type')">Issue</button>
+    <button class="pill-btn selected" data-value="Change Request" tabindex="0" onclick="selectPill(this,'type')">Change</button>
+    <button class="pill-btn" data-value="Approval" tabindex="0" onclick="selectPill(this,'type')">Approval</button>
+    <button class="pill-btn" data-value="Highlight" tabindex="0" onclick="selectPill(this,'type')">Highlight</button>
+  </div>
+  <div class="pill-row" id="pri-pills">
+    <span class="pill-label">Priority:</span>
+    <button class="pill-btn" data-value="Low" tabindex="0" onclick="selectPill(this,'priority')">Low</button>
+    <button class="pill-btn selected" data-value="Medium" tabindex="0" onclick="selectPill(this,'priority')">Med</button>
+    <button class="pill-btn" data-value="High" tabindex="0" onclick="selectPill(this,'priority')">High</button>
+  </div>
+  <textarea id="cb-text" placeholder="Enter your comment..."></textarea>
+  <div class="cb-hint"><kbd>Cmd+Enter</kbd> to save &middot; <kbd>Esc</kbd> to cancel &middot; <kbd>Tab</kbd> through pills</div>
+  <div class="cb-actions">
+    <button class="cb-cancel" onclick="cancelComment()">Cancel</button>
+    <button class="cb-save" onclick="saveComment()">Save</button>
+  </div>
+</div>
+
+<div id="restore-banner">
+  <div id="restore-msg"></div>
+  <div class="restore-actions">
+    <button class="btn-dismiss" onclick="dismissRestore()">Dismiss</button>
+    <button class="btn-restore" onclick="restoreAnnotations()">Restore</button>
+  </div>
+</div>
+
+<div id="summary-modal">
+  <div class="modal-content">
+    <h3>Annotation Summary</h3>
+    <div id="summary-body"></div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeSummaryModal()">Cancel</button>
+      <button class="btn-proceed" id="summary-proceed-btn">Proceed</button>
+    </div>
+  </div>
+</div>
+
+<div id="reviewer-modal">
+  <div class="modal-content">
+    <h3>Reviewer Name</h3>
+    <p>Enter your name for this review session. This will be included in exports.</p>
+    <input type="text" id="reviewer-input" placeholder="e.g. Jane Doe">
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeReviewerModal(false)">Skip</button>
+      <button class="btn-proceed" onclick="closeReviewerModal(true)">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const annotations = [];
+let selectedEl = null;
+let hoveredEl = null;
+let pendingEl = null;
+let annotateMode = true;
+let originalReportHTML = '';
+let reportFileName = '';
+let reviewerName = '';
+let reviewerPrompted = false;
+let pendingSummaryAction = null;
+
+// ─── Type/Priority config ───
+const TYPE_CSS_MAP = {
+  'Question': 'type-question',
+  'Data Issue': 'type-issue',
+  'Change Request': 'type-change',
+  'Approval': 'type-approval',
+  'Highlight': 'type-highlight'
+};
+const PRI_CSS_MAP = {
+  'High': 'pri-high',
+  'Medium': 'pri-medium',
+  'Low': 'pri-low'
+};
+const PRI_ORDER = { 'High': 0, 'Medium': 1, 'Low': 2 };
+
+// ─── Pill selectors ───
+function selectPill(btn, group) {
+  const row = btn.parentElement;
+  row.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+function getSelectedPill(groupId) {
+  const sel = document.querySelector('#' + groupId + ' .pill-btn.selected');
+  return sel ? sel.getAttribute('data-value') : null;
+}
+function resetPills() {
+  document.querySelectorAll('#type-pills .pill-btn').forEach(b => {
+    b.classList.toggle('selected', b.getAttribute('data-value') === 'Change Request');
+  });
+  document.querySelectorAll('#pri-pills .pill-btn').forEach(b => {
+    b.classList.toggle('selected', b.getAttribute('data-value') === 'Medium');
+  });
+}
+
+// ─── Annotation highlight CSS injected into iframe ───
+const ANNO_STYLES = `
+  .annotator-hover-highlight { outline: 2px solid #2563eb !important; outline-offset: 2px !important; cursor: crosshair !important; }
+  .annotator-selected { outline: 2px solid #dc2626 !important; outline-offset: 2px !important; }
+  .annotator-annotated { /* no permanent visual — only marked for tracking */ }
+  .annotator-card-hover { outline: 2px solid #f59e0b !important; outline-offset: 2px !important; background: rgba(245,158,11,0.12) !important; transition: outline 0.15s ease, background 0.15s ease; }
+`;
+
+// ─── Storage helpers ───
+function getStorageKey() {
+  if (!reportFileName) return null;
+  let hash = 0;
+  const s = reportFileName;
+  for (let i = 0; i < s.length; i++) {
+    hash = ((hash << 5) - hash) + s.charCodeAt(i);
+    hash |= 0;
+  }
+  return 'annotator_' + Math.abs(hash);
+}
+
+function autoSave() {
+  const key = getStorageKey();
+  if (!key) return;
+  try {
+    const data = {
+      annotations: annotations.map(a => ({
+        id: a.id, section: a.section, element_path: a.element_path,
+        css_selector: a.css_selector, text_snippet: a.text_snippet,
+        comment: a.comment, tag: a.tag, type: a.type, priority: a.priority
+      })),
+      reviewer: reviewerName,
+      fileName: reportFileName,
+      savedAt: new Date().toISOString()
+    };
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch(e) {}
+}
+
+function checkForSavedAnnotations() {
+  const key = getStorageKey();
+  if (!key) return;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data.annotations || data.annotations.length === 0) return;
+    const banner = document.getElementById('restore-banner');
+    const msg = document.getElementById('restore-msg');
+    const savedDate = data.savedAt ? new Date(data.savedAt).toLocaleString() : 'a previous session';
+    msg.textContent = `Restore ${data.annotations.length} annotation${data.annotations.length !== 1 ? 's' : ''} from ${savedDate}?`;
+    banner.style.display = 'block';
+    banner._data = data;
+  } catch(e) {}
+}
+
+function restoreAnnotations() {
+  const banner = document.getElementById('restore-banner');
+  const data = banner._data;
+  if (!data) return;
+  banner.style.display = 'none';
+  annotations.length = 0;
+  data.annotations.forEach(a => annotations.push(a));
+  if (data.reviewer) {
+    reviewerName = data.reviewer;
+    reviewerPrompted = true;
+    updateReviewerLabel();
+  }
+  renderAnnotations();
+  autoSave();
+  toast(`Restored ${annotations.length} annotations`);
+}
+
+function dismissRestore() {
+  document.getElementById('restore-banner').style.display = 'none';
+}
+
+// ─── Reviewer name ───
+function loadReviewerName() {
+  try {
+    const saved = localStorage.getItem('annotator_reviewer');
+    if (saved) {
+      reviewerName = saved;
+      reviewerPrompted = true;
+      updateReviewerLabel();
+    }
+  } catch(e) {}
+}
+
+function updateReviewerLabel() {
+  const label = document.getElementById('reviewer-label');
+  if (reviewerName) {
+    label.textContent = reviewerName;
+    label.style.display = '';
+  } else {
+    label.style.display = 'none';
+  }
+}
+
+function promptReviewerName() {
+  const modal = document.getElementById('reviewer-modal');
+  const input = document.getElementById('reviewer-input');
+  input.value = reviewerName;
+  modal.classList.add('visible');
+  setTimeout(() => input.focus(), 50);
+}
+
+function closeReviewerModal(save) {
+  const modal = document.getElementById('reviewer-modal');
+  if (save) {
+    const val = document.getElementById('reviewer-input').value.trim();
+    reviewerName = val;
+    try { localStorage.setItem('annotator_reviewer', val); } catch(e) {}
+    updateReviewerLabel();
+    autoSave();
+  }
+  reviewerPrompted = true;
+  modal.classList.remove('visible');
+  // If we were waiting to add an annotation, continue
+  if (pendingEl && !save) {
+    // user skipped, still continue
+  }
+}
+
+function ensureReviewer(callback) {
+  if (reviewerPrompted || reviewerName) {
+    callback();
+    return;
+  }
+  // Show reviewer modal, then continue
+  const modal = document.getElementById('reviewer-modal');
+  const input = document.getElementById('reviewer-input');
+  input.value = '';
+  modal.classList.add('visible');
+  setTimeout(() => input.focus(), 50);
+  // Override the close to call callback
+  const origClose = closeReviewerModal;
+  closeReviewerModal = function(save) {
+    origClose(save);
+    closeReviewerModal = origClose;
+    callback();
+  };
+}
+
+// ─── Load report into sandboxed iframe ───
+function injectReport(html, fileName) {
+  originalReportHTML = html;
+  if (fileName) reportFileName = fileName;
+  const iframe = document.getElementById('report-iframe');
+  const dropContainer = document.getElementById('drop-zone-container');
+
+  dropContainer.style.display = 'none';
+  iframe.style.display = 'block';
+  iframe.srcdoc = html;
+
+  iframe.onload = function() {
+    try {
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      const style = iframeDoc.createElement('style');
+      style.textContent = ANNO_STYLES;
+      iframeDoc.head.appendChild(style);
+      setupAnnotation(iframeDoc);
+      // Check for saved annotations
+      checkForSavedAnnotations();
+    } catch(e) {
+      console.error('Could not access iframe content:', e);
+      toast('Error: could not set up annotations on this report');
+    }
+  };
+}
+
+// ─── File picker / drag & drop ───
+function initFilePicker() {
+  const reportPane = document.getElementById('report-pane');
+  const dropZone = document.getElementById('drop-zone');
+
+  document.getElementById('file-input').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) readFile(file);
+  });
+
+  reportPane.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    if (dropZone) dropZone.classList.add('dragover');
+  });
+  reportPane.addEventListener('dragleave', (e) => {
+    if (!reportPane.contains(e.relatedTarget) && dropZone) dropZone.classList.remove('dragover');
+  });
+  reportPane.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (dropZone) dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && (file.name.endsWith('.html') || file.name.endsWith('.htm'))) readFile(file);
+    else if (file) toast('Please drop an HTML file');
+  });
+}
+
+function readFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => injectReport(reader.result, file.name);
+  reader.readAsText(file);
+}
+
+// ─── Annotation setup (attaches to iframe document) ───
+function setupAnnotation(doc) {
+  doc.addEventListener('mouseover', (e) => {
+    if (!annotateMode) return;
+    const t = findAnnotatableTarget(e.target, doc);
+    if (!t) return;
+    if (hoveredEl && hoveredEl !== selectedEl && !hoveredEl.classList.contains('annotator-annotated')) {
+      hoveredEl.classList.remove('annotator-hover-highlight');
+    }
+    hoveredEl = t;
+    if (t !== selectedEl && !t.classList.contains('annotator-annotated')) {
+      t.classList.add('annotator-hover-highlight');
+    }
+  });
+
+  doc.addEventListener('mouseout', (e) => {
+    if (!annotateMode) return;
+    if (hoveredEl && hoveredEl !== selectedEl && !hoveredEl.classList.contains('annotator-annotated')) {
+      hoveredEl.classList.remove('annotator-hover-highlight');
+    }
+  });
+
+  doc.addEventListener('click', (e) => {
+    if (!annotateMode) return;
+    const t = findAnnotatableTarget(e.target, doc);
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (selectedEl) {
+      selectedEl.classList.remove('annotator-selected');
+      if (!selectedEl.classList.contains('annotator-annotated')) {
+        selectedEl.classList.remove('annotator-hover-highlight');
+      }
+    }
+
+    selectedEl = t;
+    pendingEl = t;
+    t.classList.remove('annotator-hover-highlight');
+    t.classList.add('annotator-selected');
+
+    // Ensure reviewer name on first annotation
+    ensureReviewer(() => showCommentBox(t, doc));
+  }, true);
+}
+
+function showCommentBox(t, doc) {
+  const iframeRect = document.getElementById('report-iframe').getBoundingClientRect();
+  const elRect = t.getBoundingClientRect();
+
+  let top = iframeRect.top + elRect.bottom + 8;
+  let left = iframeRect.left + elRect.left;
+
+  if (top + 220 > window.innerHeight) top = Math.max(50, iframeRect.top + elRect.top - 240);
+  if (left + 380 > window.innerWidth - 420) left = window.innerWidth - 420 - 390;
+  if (left < 10) left = 10;
+
+  const box = document.getElementById('comment-box');
+  box.style.top = top + 'px';
+  box.style.left = left + 'px';
+  box.style.display = 'block';
+
+  document.getElementById('cb-path').textContent = buildPath(t, doc);
+  resetPills();
+  const ta = document.getElementById('cb-text');
+  ta.value = '';
+  setTimeout(() => ta.focus(), 50);
+}
+
+function findAnnotatableTarget(el, doc) {
+  let cur = el;
+  const body = doc.body;
+  while (cur && cur !== body) {
+    const tag = cur.tagName;
+    if (['H1','H2','H3','H4','P','LI','TD','TH','TR','DIV','SPAN','UL','OL','TABLE','CANVAS','SECTION','A','STRONG','EM','CODE','BLOCKQUOTE','FIGURE','FIGCAPTION','DT','DD'].includes(tag)) {
+      if (['DIV','SECTION'].includes(tag) && cur.children.length > 5 && cur.textContent.length > 500) {
+        cur = cur.parentElement;
+        continue;
+      }
+      return cur;
+    }
+    cur = cur.parentElement;
+  }
+  return el;
+}
+
+function buildPath(el, doc) {
+  let section = findSection(el, doc);
+  let parts = [];
+  let cur = el;
+  const body = doc.body;
+  let depth = 0;
+  while (cur && cur !== body && depth < 6) {
+    let tag = cur.tagName.toLowerCase();
+    let idx = getChildIndex(cur);
+    parts.unshift(idx !== null ? `${tag}:nth(${idx})` : tag);
+    cur = cur.parentElement;
+    depth++;
+  }
+  let path = parts.join(' > ');
+  return section ? `[${section}] ${path}` : path;
+}
+
+function findSection(el, doc) {
+  let cur = el;
+  const body = doc.body;
+  while (cur && cur !== body) {
+    if (/^H[1-3]$/.test(cur.tagName)) return cur.textContent.trim().substring(0, 60);
+    const h = cur.querySelector && cur.querySelector('h1, h2, h3');
+    if (h) return h.textContent.trim().substring(0, 60);
+    cur = cur.parentElement;
+  }
+  return null;
+}
+
+function getChildIndex(el) {
+  if (!el.parentElement) return null;
+  const siblings = Array.from(el.parentElement.children).filter(c => c.tagName === el.tagName);
+  if (siblings.length <= 1) return null;
+  return siblings.indexOf(el) + 1;
+}
+
+function getCSSSelector(el) {
+  const parts = [];
+  let cur = el;
+  const iframe = document.getElementById('report-iframe');
+  const doc = iframe.contentDocument || iframe.contentWindow.document;
+  const body = doc.body;
+  let depth = 0;
+  while (cur && cur !== body && depth < 8) {
+    let sel = cur.tagName.toLowerCase();
+    if (cur.id) {
+      sel += '#' + CSS.escape(cur.id);
+      parts.unshift(sel);
+      break;
+    }
+    if (cur.className && typeof cur.className === 'string') {
+      const cls = cur.className.trim().split(/\s+/)
+        .filter(c => !c.startsWith('annotator-'))
+        .slice(0, 2).join('.');
+      if (cls) sel += '.' + cls;
+    }
+    const parent = cur.parentElement;
+    if (parent) {
+      const sibs = Array.from(parent.children).filter(c => c.tagName === cur.tagName);
+      if (sibs.length > 1) sel += `:nth-of-type(${sibs.indexOf(cur) + 1})`;
+    }
+    parts.unshift(sel);
+    cur = cur.parentElement;
+    depth++;
+  }
+  return parts.join(' > ');
+}
+
+// ─── Sidebar toggle ───
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const btn = document.getElementById('sidebar-toggle');
+  const collapsed = sidebar.classList.toggle('collapsed');
+  btn.classList.toggle('shifted', !collapsed);
+  btn.innerHTML = collapsed ? '&#9654;' : '&#9664;';
+  btn.title = collapsed ? 'Show annotations panel' : 'Hide annotations panel';
+}
+
+// ─── Annotate mode toggle ───
+function toggleMode() {
+  annotateMode = !annotateMode;
+  const btn = document.getElementById('mode-btn');
+  btn.textContent = annotateMode ? 'Annotate: ON' : 'Annotate: OFF';
+  btn.classList.toggle('active', annotateMode);
+  if (!annotateMode) {
+    cancelComment();
+    if (hoveredEl) {
+      hoveredEl.classList.remove('annotator-hover-highlight');
+      hoveredEl = null;
+    }
+  }
+}
+
+// ─── Comment box ───
+function cancelComment() {
+  document.getElementById('comment-box').style.display = 'none';
+  if (selectedEl) {
+    selectedEl.classList.remove('annotator-selected');
+    selectedEl = null;
+  }
+  pendingEl = null;
+}
+
+function saveComment() {
+  const text = document.getElementById('cb-text').value.trim();
+  if (!text || !pendingEl) return;
+
+  const iframe = document.getElementById('report-iframe');
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+
+  const snippet = pendingEl.textContent.trim().substring(0, 120);
+  const section = findSection(pendingEl, iframeDoc) || '(unknown section)';
+  const cssPath = getCSSSelector(pendingEl);
+  const humanPath = buildPath(pendingEl, iframeDoc);
+  const annoType = getSelectedPill('type-pills') || 'Change Request';
+  const annoPri = getSelectedPill('pri-pills') || 'Medium';
+
+  annotations.push({
+    id: annotations.length + 1,
+    section, element_path: humanPath, css_selector: cssPath,
+    text_snippet: snippet, comment: text, tag: pendingEl.tagName.toLowerCase(),
+    type: annoType, priority: annoPri
+  });
+
+  pendingEl.classList.remove('annotator-selected');
+  selectedEl = null;
+  pendingEl = null;
+  document.getElementById('comment-box').style.display = 'none';
+  renderAnnotations();
+  autoSave();
+}
+
+// ─── Annotation list ───
+function renderAnnotations() {
+  const list = document.getElementById('annotations-list');
+  document.getElementById('count-label').textContent = `${annotations.length} annotation${annotations.length !== 1 ? 's' : ''}`;
+  if (annotations.length === 0) {
+    list.innerHTML = '<div class="anno-empty">Toggle annotation mode, then click any element in the report to add a comment.</div>';
+    return;
+  }
+  list.innerHTML = annotations.map((a, i) => `
+    <div class="anno-card" onclick="scrollToAnno(${i})" onmouseenter="highlightAnno(${i})" onmouseleave="unhighlightAnno(${i})">
+      <div class="anno-actions">
+        <button class="anno-btn anno-edit" onclick="event.stopPropagation(); startEditAnno(${i})" title="Edit">&#9998;</button>
+        <button class="anno-btn anno-delete" onclick="event.stopPropagation(); deleteAnno(${i})" title="Delete">&times;</button>
+      </div>
+      <div class="anno-top">
+        <div class="anno-idx">${a.id}</div>
+        <span class="anno-type-badge ${TYPE_CSS_MAP[a.type] || 'type-change'}">${escHtml(a.type || 'Change Request')}</span>
+        <span class="anno-pri-dot ${PRI_CSS_MAP[a.priority] || 'pri-medium'}" title="${a.priority || 'Medium'} priority"></span>
+      </div>
+      <div class="anno-section">${escHtml(a.section)}</div>
+      <div class="anno-snippet">"${escHtml(a.text_snippet)}"</div>
+      <div class="anno-comment" id="anno-comment-${i}">${escHtml(a.comment)}</div>
+    </div>
+  `).join('');
+}
+
+function scrollToAnno(idx) {
+  const a = annotations[idx];
+  if (!a) return;
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const el = iframeDoc.querySelector(a.css_selector);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch(e) {}
+}
+
+function highlightAnno(idx) {
+  const a = annotations[idx];
+  if (!a) return;
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const el = iframeDoc.querySelector(a.css_selector);
+    if (el) {
+      el.classList.add('annotator-card-hover');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  } catch(e) {}
+}
+
+function unhighlightAnno(idx) {
+  const a = annotations[idx];
+  if (!a) return;
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const el = iframeDoc.querySelector(a.css_selector);
+    if (el) el.classList.remove('annotator-card-hover');
+  } catch(e) {}
+}
+
+function deleteAnno(idx) {
+  annotations.splice(idx, 1);
+  annotations.forEach((a, i) => a.id = i + 1);
+  renderAnnotations();
+  autoSave();
+}
+
+function startEditAnno(idx) {
+  const a = annotations[idx];
+  if (!a) return;
+  const el = document.getElementById('anno-comment-' + idx);
+  if (!el) return;
+  el.innerHTML = `<textarea class="anno-edit-area" id="anno-edit-text-${idx}" onclick="event.stopPropagation()">${escHtml(a.comment)}</textarea>
+    <div class="anno-edit-actions">
+      <button class="anno-edit-cancel" onclick="event.stopPropagation(); cancelEditAnno()">Cancel</button>
+      <button class="anno-edit-save" onclick="event.stopPropagation(); saveEditAnno(${idx})">Save</button>
+    </div>`;
+  const ta = document.getElementById('anno-edit-text-' + idx);
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); cancelEditAnno(); }
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.stopPropagation(); saveEditAnno(idx); }
+  });
+}
+
+function saveEditAnno(idx) {
+  const ta = document.getElementById('anno-edit-text-' + idx);
+  if (!ta) return;
+  const newText = ta.value.trim();
+  if (!newText) return;
+  annotations[idx].comment = newText;
+  renderAnnotations();
+  autoSave();
+  toast('Annotation updated');
+}
+
+function cancelEditAnno() {
+  renderAnnotations();
+}
+
+function clearAll() {
+  if (annotations.length === 0) return;
+  if (!confirm('Clear all annotations?')) return;
+  annotations.length = 0;
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    iframeDoc.querySelectorAll('.annotator-annotated, .annotator-card-hover').forEach(el => {
+      el.classList.remove('annotator-annotated', 'annotator-card-hover');
+    });
+  } catch(e) {}
+  renderAnnotations();
+  autoSave();
+}
+
+// ─── Summary ───
+function buildSummary() {
+  const typeCounts = {};
+  const priCounts = { 'High': 0, 'Medium': 0, 'Low': 0 };
+  annotations.forEach(a => {
+    const t = a.type || 'Change Request';
+    typeCounts[t] = (typeCounts[t] || 0) + 1;
+    const p = a.priority || 'Medium';
+    priCounts[p] = (priCounts[p] || 0) + 1;
+  });
+  return { typeCounts, priCounts };
+}
+
+function showSummaryModal(action) {
+  if (annotations.length === 0) {
+    toast('No annotations to export');
+    return;
+  }
+  pendingSummaryAction = action;
+  const { typeCounts, priCounts } = buildSummary();
+  const body = document.getElementById('summary-body');
+
+  const typeColors = {
+    'Question': 'rgba(37,99,235,0.15);color:#2563eb',
+    'Data Issue': 'rgba(220,38,38,0.15);color:#dc2626',
+    'Change Request': 'rgba(217,119,6,0.15);color:#d97706',
+    'Approval': 'rgba(22,163,74,0.15);color:#16a34a',
+    'Highlight': 'rgba(124,58,237,0.15);color:#7c3aed'
+  };
+
+  let html = `<div class="summary-line" style="font-weight:600;margin-bottom:8px">${annotations.length} annotation${annotations.length !== 1 ? 's' : ''}${reviewerName ? ' by ' + escHtml(reviewerName) : ''}</div>`;
+
+  Object.entries(typeCounts).forEach(([type, count]) => {
+    const bg = typeColors[type] || 'rgba(0,0,0,0.08);color:#555';
+    html += `<div class="summary-line"><span class="badge-count" style="background:${bg}">${count}</span> ${escHtml(type)}</div>`;
+  });
+
+  html += `<div style="margin-top:8px;font-size:12px;color:var(--gray-400)">Priority: ${priCounts.High} high, ${priCounts.Medium} medium, ${priCounts.Low} low</div>`;
+  body.innerHTML = html;
+
+  const proceedBtn = document.getElementById('summary-proceed-btn');
+  proceedBtn.textContent = action === 'json' ? 'Export JSON' : action === 'copy' ? 'Copy JSON' : action === 'markdown' ? 'Copy Markdown' : 'Copy Prompt';
+  document.getElementById('summary-modal').classList.add('visible');
+}
+
+function closeSummaryModal() {
+  document.getElementById('summary-modal').classList.remove('visible');
+  pendingSummaryAction = null;
+}
+
+document.getElementById('summary-proceed-btn').addEventListener('click', () => {
+  const action = pendingSummaryAction;
+  closeSummaryModal();
+  if (action === 'json') doExportJSON();
+  else if (action === 'copy') doCopyJSON();
+  else if (action === 'markdown') doCopyMarkdown();
+  else if (action === 'claude') doCopyClaude();
+});
+
+// ─── Export ───
+function getExportData() {
+  const data = {
+    report: reportFileName || 'unknown',
+    reviewer: reviewerName || null,
+    exportedAt: new Date().toISOString(),
+    annotations: annotations.map(a => ({
+      id: a.id, section: a.section, css_selector: a.css_selector,
+      element_path: a.element_path, tag: a.tag,
+      text_snippet: a.text_snippet, comment: a.comment,
+      type: a.type, priority: a.priority
+    }))
+  };
+  return JSON.stringify(data, null, 2);
+}
+
+function exportJSON() { showSummaryModal('json'); }
+function copyJSON() { showSummaryModal('copy'); }
+function copyMarkdown() { showSummaryModal('markdown'); }
+function actionClaude() { showSummaryModal('claude'); }
+
+function doExportJSON() {
+  const blob = new Blob([getExportData()], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'annotations.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Exported annotations.json');
+}
+
+function doCopyJSON() {
+  navigator.clipboard.writeText(getExportData()).then(() => toast('Copied JSON to clipboard'));
+}
+
+// ─── Markdown export ───
+function doCopyMarkdown() {
+  let md = '';
+  if (reviewerName) md += `**Reviewer:** ${reviewerName}\n`;
+  if (reportFileName) md += `**Report:** ${reportFileName}\n`;
+  md += `**Date:** ${new Date().toLocaleDateString()}\n\n`;
+  md += '| # | Section | Type | Priority | Comment |\n';
+  md += '|---|---------|------|----------|---------|\n';
+  annotations.forEach(a => {
+    const comment = (a.comment || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+    const section = (a.section || '').replace(/\|/g, '\\|');
+    md += `| ${a.id} | ${section} | ${a.type || 'Change Request'} | ${a.priority || 'Medium'} | ${comment} |\n`;
+  });
+  navigator.clipboard.writeText(md).then(() => toast('Copied Markdown table to clipboard'));
+}
+
+// ─── Claude Code prompt ───
+function doCopyClaude() {
+  // Get report title from iframe
+  let reportTitle = reportFileName || 'the report';
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const titleEl = iframeDoc.querySelector('title') || iframeDoc.querySelector('h1');
+    if (titleEl && titleEl.textContent.trim()) reportTitle = titleEl.textContent.trim();
+  } catch(e) {}
+
+  // Group by type, sort by priority within each group
+  const groups = {};
+  annotations.forEach(a => {
+    const t = a.type || 'Change Request';
+    if (!groups[t]) groups[t] = [];
+    groups[t].push(a);
+  });
+
+  // Sort each group by priority
+  Object.values(groups).forEach(arr => {
+    arr.sort((a, b) => (PRI_ORDER[a.priority] || 1) - (PRI_ORDER[b.priority] || 1));
+  });
+
+  // Type order for output
+  const typeOrder = ['Change Request', 'Data Issue', 'Question', 'Highlight', 'Approval'];
+  const sortedTypes = Object.keys(groups).sort((a, b) => {
+    const ai = typeOrder.indexOf(a);
+    const bi = typeOrder.indexOf(b);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+  });
+
+  let prompt = `I have the following review feedback on the report "${escPlain(reportTitle)}". Please action these annotations:\n`;
+  if (reviewerName) prompt += `\nReviewer: ${reviewerName}\n`;
+
+  let num = 1;
+  sortedTypes.forEach(type => {
+    const items = groups[type];
+    // Build section header with priority info
+    const highCount = items.filter(a => a.priority === 'High').length;
+    const header = highCount > 0 ? `${type}s (${highCount} High Priority)` : `${type}s`;
+    prompt += `\n## ${header}\n`;
+    items.forEach(a => {
+      const priLabel = a.priority !== 'Medium' ? ` [${a.priority}]` : '';
+      prompt += `${num}. [Section: ${escPlain(a.section)}] Element: ${escPlain(a.element_path)}${priLabel}\n`;
+      prompt += `   Comment: "${escPlain(a.comment)}"\n`;
+      if (a.text_snippet) {
+        const snip = a.text_snippet.length > 80 ? a.text_snippet.substring(0, 80) + '...' : a.text_snippet;
+        prompt += `   Context: "${escPlain(snip)}"\n`;
+      }
+      prompt += '\n';
+      num++;
+    });
+  });
+
+  navigator.clipboard.writeText(prompt).then(() => toast('Copied Claude Code prompt to clipboard'));
+}
+
+function escPlain(s) {
+  return (s || '').replace(/\n/g, ' ').replace(/"/g, "'");
+}
+
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('visible');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('visible'), 2500);
+}
+
+// ─── HTML Editor ───
+let editorOpen = false;
+
+function toggleEditor() {
+  editorOpen = !editorOpen;
+  const reportPane = document.getElementById('report-pane');
+  const editorPane = document.getElementById('editor-pane');
+  const btn = document.getElementById('edit-btn');
+  if (editorOpen) {
+    document.getElementById('html-editor').value = originalReportHTML || '';
+    reportPane.style.display = 'none';
+    editorPane.style.display = 'flex';
+    btn.textContent = 'Preview';
+    btn.classList.add('active');
+  } else {
+    reportPane.style.display = '';
+    editorPane.style.display = 'none';
+    btn.textContent = 'Edit HTML';
+    btn.classList.remove('active');
+  }
+}
+
+function applyEdits() {
+  const html = document.getElementById('html-editor').value;
+  injectReport(html, reportFileName);
+  toggleEditor();
+  toast('Changes applied');
+}
+
+function revertEdits() {
+  if (!originalReportHTML) return;
+  document.getElementById('html-editor').value = originalReportHTML;
+  toast('Reverted to last applied version');
+}
+
+function downloadHTML() {
+  const html = document.getElementById('html-editor').value;
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'report_edited.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Downloaded report_edited.html');
+}
+
+// ─── Keyboard shortcuts ───
+document.addEventListener('keydown', (e) => {
+  // Close reviewer modal on Escape
+  if (e.key === 'Escape') {
+    if (document.getElementById('reviewer-modal').classList.contains('visible')) {
+      closeReviewerModal(false);
+      return;
+    }
+    if (document.getElementById('summary-modal').classList.contains('visible')) {
+      closeSummaryModal();
+      return;
+    }
+    cancelComment();
+    return;
+  }
+  // Cmd/Ctrl+Enter saves from anywhere when comment box is open
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    if (document.getElementById('comment-box').style.display === 'block') {
+      e.preventDefault();
+      saveComment();
+      return;
+    }
+    // Also handle reviewer modal
+    if (document.getElementById('reviewer-modal').classList.contains('visible')) {
+      e.preventDefault();
+      closeReviewerModal(true);
+      return;
+    }
+  }
+});
+
+// Keyboard nav for reviewer modal Enter
+document.getElementById('reviewer-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    closeReviewerModal(true);
+  }
+});
+
+// ─── Boot ───
+loadReviewerName();
+initFilePicker();
+</script>
+</body>
+</html>
