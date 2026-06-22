@@ -14,10 +14,11 @@
   --gray-900: #18181b; --gray-950: #09090b;
   --accent: #2563eb; --accent-hover: #1d4ed8;
   --accent-light: rgba(37, 99, 235, 0.08);
+  --agent: #0f766e; --agent-hover: #115e59;
   --danger: #dc2626; --danger-hover: #b91c1c;
   --success: #16a34a; --success-hover: #15803d;
   --warning: #f59e0b; --warning-light: rgba(245, 158, 11, 0.12);
-  --surface: #ffffff; --border: #e4e4e7;
+  --surface: #ffffff; --surface-soft: #f8fafc; --border: #e4e4e7;
   --toolbar-bg: rgba(9, 9, 11, 0.95);
   --sidebar-width: 400px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -31,11 +32,21 @@
   --type-issue: #dc2626;
   --type-change: #d97706;
   --type-approval: #16a34a;
-  --type-highlight: #7c3aed;
+  --type-highlight: #0891b2;
+  --type-layout: #0f766e;
+  --type-copy: #475569;
+  --type-chart: #0284c7;
+  --type-styling: #be123c;
+  --type-accessibility: #4f46e5;
+  --type-responsive: #9333ea;
   /* Priority colors */
   --pri-high: #dc2626;
   --pri-medium: #f59e0b;
   --pri-low: #16a34a;
+  --status-open: #2563eb;
+  --status-fixed: #16a34a;
+  --status-review: #d97706;
+  --status-wontfix: #71717a;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -50,18 +61,32 @@ body {
   flex-shrink: 0;
   background: var(--toolbar-bg); backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px); color: #fff;
-  padding: 6px 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   z-index: 10001; border-bottom: 1px solid rgba(255,255,255,0.06);
 }
-#toolbar h1 { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; opacity: 0.9; }
+#toolbar h1 { font-size: 14px; font-weight: 650; white-space: nowrap; opacity: 0.95; }
+#toolbar .toolbar-brand { display: flex; align-items: center; gap: 9px; margin-right: 2px; }
+#toolbar .brand-mark {
+  width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0f766e, #2563eb); color: #fff; font-size: 10px; font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 8px 24px rgba(0,0,0,0.2);
+}
+#toolbar .toolbar-title { display: flex; flex-direction: column; gap: 1px; line-height: 1.1; }
+#toolbar .toolbar-subtitle { font-size: 10px; color: rgba(255,255,255,0.4); white-space: nowrap; }
+#toolbar .toolbar-cluster {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+  background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.075); border-radius: 8px;
+}
 #toolbar .spacer { flex: 1; }
 #toolbar button {
   background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
-  color: rgba(255,255,255,0.85); padding: 4px 10px; border-radius: 5px;
+  color: rgba(255,255,255,0.85); padding: 5px 10px; border-radius: 6px;
+  min-height: 30px;
   cursor: pointer; font-size: 11px; font-weight: 500; font-family: var(--font);
   transition: all var(--duration-fast) ease; white-space: nowrap;
 }
 #toolbar button:hover { background: rgba(255,255,255,0.14); color: #fff; }
+#toolbar button:focus-visible { outline: 2px solid rgba(147,197,253,0.75); outline-offset: 2px; }
 #toolbar .btn-export { background: rgba(22,163,74,0.2); border-color: rgba(22,163,74,0.3); color: #4ade80; }
 #toolbar .btn-export:hover { background: rgba(22,163,74,0.3); color: #86efac; }
 #toolbar .btn-copy { background: rgba(37,99,235,0.2); border-color: rgba(37,99,235,0.3); color: #93c5fd; }
@@ -92,13 +117,38 @@ body {
 #toolbar .btn-layout.active { background: rgba(16,185,129,0.35); border-color: rgba(16,185,129,0.5); color: #a7f3d0; }
 #toolbar .btn-layout-action { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.25); color: #6ee7b7; }
 #toolbar .btn-layout-action:hover { background: rgba(16,185,129,0.25); }
+#toolbar .btn-move-lock { background: rgba(37,99,235,0.18); border-color: rgba(96,165,250,0.28); color: #bfdbfe; font-weight: 650; }
+#toolbar .btn-move-lock.unlocked { background: rgba(245,158,11,0.24); border-color: rgba(245,158,11,0.38); color: #fde68a; }
+#toolbar .btn-pptx { background: rgba(234,88,12,0.2); border-color: rgba(234,88,12,0.3); color: #fb923c; }
+#toolbar .btn-pptx:hover { background: rgba(234,88,12,0.3); color: #fdba74; }
+#toolbar .btn-agent { background: rgba(15,118,110,0.28); border-color: rgba(45,212,191,0.32); color: #99f6e4; font-weight: 650; }
+#toolbar .btn-agent:hover { background: rgba(15,118,110,0.42); color: #ccfbf1; }
+#toolbar .btn-codex { background: rgba(37,99,235,0.24); border-color: rgba(96,165,250,0.28); color: #bfdbfe; }
+#toolbar .btn-codex:hover { background: rgba(37,99,235,0.34); color: #dbeafe; }
+#toolbar .btn-import { background: rgba(82,82,91,0.35); border-color: rgba(161,161,170,0.22); color: #d4d4d8; }
+#toolbar .btn-import:hover { background: rgba(113,113,122,0.45); color: #fff; }
 #toolbar .layout-controls { display: none; align-items: center; gap: 6px; }
 #toolbar .layout-controls.visible { display: flex; }
+#toolbar .viewport-controls { display: inline-flex; align-items: center; gap: 3px; }
+#toolbar .viewport-controls button {
+  padding: 4px 8px; color: rgba(255,255,255,0.58); background: transparent; border-color: transparent;
+}
+#toolbar .viewport-controls button:hover { background: rgba(255,255,255,0.09); color: #fff; }
+#toolbar .viewport-controls button.active {
+  background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.18); color: #fff;
+}
 
 /* ─── Layout ─── */
-#app { display: flex; flex: 1; min-height: 0; }
-#report-pane { flex: 1; position: relative; background: var(--surface); overflow: hidden; }
-#report-iframe { width: 100%; height: 100%; border: none; display: none; }
+#app { display: flex; flex: 1; min-height: 0; background: #eef2f7; }
+#report-pane {
+  flex: 1; position: relative; background:
+    linear-gradient(90deg, rgba(148,163,184,0.16) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(148,163,184,0.12) 1px, transparent 1px),
+    #f8fafc;
+  background-size: 32px 32px;
+  overflow: auto;
+}
+#report-iframe { border: none; display: none; transform-origin: top left; }
 #drop-zone-container { width: 100%; height: 100%; display: flex; }
 
 /* ─── Sidebar ─── */
@@ -119,20 +169,41 @@ body {
 #sidebar-toggle:hover { background: var(--gray-700); color: rgba(255,255,255,0.9); }
 #sidebar-toggle.shifted { right: var(--sidebar-width); }
 #sidebar-header {
-  padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 16px 18px 10px; background: var(--surface); border-bottom: 0;
   font-weight: 600; font-size: 13px; letter-spacing: -0.01em; color: var(--gray-900);
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
-#sidebar-header::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; flex-shrink: 0; }
+#sidebar-header .header-title { display: flex; align-items: center; gap: 8px; }
+#sidebar-header .header-title::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; flex-shrink: 0; }
+#sidebar-open-count {
+  color: var(--gray-500); background: var(--gray-100); border: 1px solid var(--border);
+  padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700;
+}
+#sidebar-summary {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  padding: 0 12px 12px; border-bottom: 1px solid var(--border);
+}
+.sidebar-stat {
+  background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 9px; min-width: 0;
+}
+.sidebar-stat .stat-value { display: block; font-size: 15px; font-weight: 760; color: var(--gray-900); font-variant-numeric: tabular-nums; }
+.sidebar-stat .stat-label { display: block; margin-top: 1px; font-size: 10px; color: var(--gray-500); text-transform: uppercase; }
 #annotations-list { flex: 1; overflow-y: auto; padding: 12px; }
 
 /* ─── Annotation Cards ─── */
 .anno-card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-  padding: 14px 16px; margin-bottom: 8px; position: relative; cursor: pointer;
-  transition: all var(--duration-fast) ease;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 13px 14px 13px 16px; margin-bottom: 8px; position: relative; cursor: pointer;
+  transition: all var(--duration-fast) ease; overflow: hidden;
 }
-.anno-card:hover { border-color: var(--gray-300); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+.anno-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--pri-medium);
+}
+.anno-card.pri-high::before { background: var(--pri-high); }
+.anno-card.pri-medium::before { background: var(--pri-medium); }
+.anno-card.pri-low::before { background: var(--pri-low); }
+.anno-card:hover { border-color: var(--gray-300); box-shadow: var(--shadow-md); transform: translateY(-1px); }
 .anno-card .anno-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .anno-card .anno-idx {
   display: inline-flex; align-items: center; justify-content: center;
@@ -147,7 +218,13 @@ body {
 .anno-card .anno-type-badge.type-issue { background: rgba(220,38,38,0.1); color: var(--type-issue); }
 .anno-card .anno-type-badge.type-change { background: rgba(217,119,6,0.1); color: var(--type-change); }
 .anno-card .anno-type-badge.type-approval { background: rgba(22,163,74,0.1); color: var(--type-approval); }
-.anno-card .anno-type-badge.type-highlight { background: rgba(124,58,237,0.1); color: var(--type-highlight); }
+.anno-card .anno-type-badge.type-highlight { background: rgba(8,145,178,0.1); color: var(--type-highlight); }
+.anno-card .anno-type-badge.type-layout { background: rgba(15,118,110,0.1); color: var(--type-layout); }
+.anno-card .anno-type-badge.type-copy { background: rgba(71,85,105,0.12); color: var(--type-copy); }
+.anno-card .anno-type-badge.type-chart { background: rgba(2,132,199,0.1); color: var(--type-chart); }
+.anno-card .anno-type-badge.type-styling { background: rgba(190,18,60,0.1); color: var(--type-styling); }
+.anno-card .anno-type-badge.type-accessibility { background: rgba(79,70,229,0.1); color: var(--type-accessibility); }
+.anno-card .anno-type-badge.type-responsive { background: rgba(147,51,234,0.1); color: var(--type-responsive); }
 .anno-card .anno-pri-dot {
   width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
 }
@@ -157,12 +234,29 @@ body {
 .anno-card .anno-section { font-size: 11px; color: var(--gray-400); margin-top: 6px; line-height: 1.4; }
 .anno-card .anno-snippet { font-size: 12px; color: var(--gray-500); margin-top: 6px; font-style: italic; max-height: 36px; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
 .anno-card .anno-comment { font-size: 13px; margin-top: 8px; line-height: 1.5; color: var(--gray-800); }
+.anno-card .anno-meta-row { display: flex; align-items: center; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.anno-status {
+  appearance: none; border: 1px solid var(--border); border-radius: 999px;
+  padding: 3px 20px 3px 8px; font-size: 10px; font-weight: 700; color: var(--gray-700);
+  background: var(--surface-soft); cursor: pointer; font-family: var(--font);
+}
+.anno-status.status-open { border-color: rgba(37,99,235,0.25); color: var(--status-open); background: rgba(37,99,235,0.06); }
+.anno-status.status-fixed { border-color: rgba(22,163,74,0.25); color: var(--status-fixed); background: rgba(22,163,74,0.08); }
+.anno-status.status-review { border-color: rgba(217,119,6,0.25); color: var(--status-review); background: rgba(217,119,6,0.08); }
+.anno-status.status-wontfix { border-color: rgba(113,113,122,0.25); color: var(--status-wontfix); background: rgba(113,113,122,0.08); }
+.anno-resolve {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 999px;
+  background: var(--gray-100); color: var(--gray-500); font-size: 10px; font-weight: 700;
+}
+.anno-resolve.found { background: rgba(22,163,74,0.08); color: var(--success); }
+.anno-resolve.missing { background: rgba(220,38,38,0.08); color: var(--danger); }
+.anno-resolve.ambiguous { background: rgba(217,119,6,0.08); color: var(--type-change); }
 .anno-card .anno-actions {
   position: absolute; top: 10px; right: 10px; display: flex; gap: 2px;
 }
 .anno-card .anno-btn {
   background: none; border: none; cursor: pointer; color: var(--gray-300);
-  font-size: 14px; line-height: 1; width: 26px; height: 26px;
+  font-size: 14px; line-height: 1; width: 30px; height: 30px;
   display: flex; align-items: center; justify-content: center;
   border-radius: 6px; transition: all var(--duration-fast) ease;
 }
@@ -207,6 +301,7 @@ body {
 .pill-row .pill-label { font-size: 11px; color: var(--gray-500); font-weight: 600; margin-right: 4px; white-space: nowrap; }
 .pill-btn {
   padding: 3px 10px; border-radius: 12px; border: 1px solid var(--gray-200);
+  min-height: 26px;
   background: var(--surface); color: var(--gray-500); font-size: 11px;
   font-weight: 500; cursor: pointer; font-family: var(--font);
   transition: all var(--duration-fast) ease; outline: none;
@@ -219,6 +314,12 @@ body {
 .pill-btn.selected[data-value="Change Request"] { background: var(--type-change); }
 .pill-btn.selected[data-value="Approval"] { background: var(--type-approval); }
 .pill-btn.selected[data-value="Highlight"] { background: var(--type-highlight); }
+.pill-btn.selected[data-value="Layout"] { background: var(--type-layout); }
+.pill-btn.selected[data-value="Copy"] { background: var(--type-copy); }
+.pill-btn.selected[data-value="Chart"] { background: var(--type-chart); }
+.pill-btn.selected[data-value="Styling"] { background: var(--type-styling); }
+.pill-btn.selected[data-value="Accessibility"] { background: var(--type-accessibility); }
+.pill-btn.selected[data-value="Responsiveness"] { background: var(--type-responsive); }
 .pill-btn.selected[data-value="High"] { background: var(--pri-high); }
 .pill-btn.selected[data-value="Medium"] { background: var(--pri-medium); }
 .pill-btn.selected[data-value="Low"] { background: var(--pri-low); }
@@ -236,11 +337,12 @@ body {
 /* ─── Drop Zone ─── */
 .drop-zone {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  width: 100%; height: 100%; margin: 20px; border: 2px dashed var(--gray-200);
-  border-radius: 16px; transition: all var(--duration-normal) ease; background: var(--surface);
+  width: 100%; height: 100%; margin: 20px; border: 1px dashed var(--gray-300);
+  border-radius: 12px; transition: all var(--duration-normal) ease;
+  background: rgba(255,255,255,0.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.72);
 }
 .drop-zone.dragover { border-color: var(--accent); background: var(--accent-light); }
-.drop-zone-icon { width: 64px; height: 64px; margin-bottom: 20px; color: var(--gray-300); }
+.drop-zone-icon { width: 64px; height: 64px; margin-bottom: 20px; color: var(--agent); }
 .drop-zone h2 { font-size: 18px; font-weight: 600; color: var(--gray-800); margin-bottom: 6px; letter-spacing: -0.02em; }
 .drop-zone p { color: var(--gray-400); font-size: 13px; line-height: 1.6; }
 .drop-zone .file-label {
@@ -250,6 +352,14 @@ body {
 }
 .drop-zone .file-label:hover { background: var(--gray-700); transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .drop-zone .file-hint { color: var(--gray-300); font-size: 11px; margin-top: 20px; }
+.drop-zone-steps {
+  display: flex; gap: 8px; margin-top: 24px; flex-wrap: wrap; justify-content: center;
+}
+.drop-zone-steps span {
+  display: inline-flex; align-items: center; gap: 6px; color: var(--gray-500);
+  background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px;
+  padding: 5px 9px; font-size: 11px; font-weight: 650;
+}
 
 /* ─── HTML Editor ─── */
 #editor-pane { display: none; flex: 1; flex-direction: column; overflow: hidden; }
@@ -349,37 +459,84 @@ body {
 #annotations-list::-webkit-scrollbar-track { background: transparent; }
 #annotations-list::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 3px; }
 #annotations-list::-webkit-scrollbar-thumb:hover { background: var(--gray-300); }
+@media (pointer: coarse) {
+  #toolbar button, .anno-card .anno-btn, .pill-btn, #comment-box .cb-actions button, #summary-modal button, #reviewer-modal button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 1320px) {
+  #toolbar { gap: 6px; padding: 7px 10px; }
+  #toolbar .toolbar-brand { gap: 7px; }
+  #toolbar .toolbar-subtitle { display: none; }
+  #toolbar h1 { font-size: 13px; }
+  #toolbar .toolbar-cluster { gap: 3px; padding: 2px; }
+  #toolbar button { padding: 4px 8px; font-size: 10.5px; min-height: 28px; }
+  #toolbar .viewport-controls button { padding: 4px 7px; }
+  #toolbar .count { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
 
 <div id="toolbar">
-  <h1>Report Annotator</h1>
-  <div class="toolbar-sep"></div>
-  <button class="mode-toggle active" id="mode-btn" onclick="toggleMode()">Annotate: ON</button>
-  <button class="btn-layout" id="layout-btn" onclick="toggleLayoutMode()">Layout</button>
-  <button class="btn-edit" id="edit-btn" onclick="toggleEditor()">Edit HTML</button>
+  <div class="toolbar-brand">
+    <span class="brand-mark">RA</span>
+    <div class="toolbar-title">
+      <h1>Report Annotator</h1>
+      <span class="toolbar-subtitle">HTML review workspace</span>
+    </div>
+  </div>
+  <div class="toolbar-cluster">
+    <button class="mode-toggle active" id="mode-btn" onclick="toggleMode()">Annotate: ON</button>
+    <button class="btn-layout" id="layout-btn" onclick="toggleLayoutMode()">Layout</button>
+    <button class="btn-edit" id="edit-btn" onclick="toggleEditor()">Edit HTML</button>
+  </div>
   <div class="layout-controls" id="layout-controls">
     <div class="toolbar-sep"></div>
     <button class="btn-layout-action" onclick="undoLayoutMove()" title="Undo last change">Undo</button>
     <button class="btn-layout-action" onclick="resetAllLayout()" title="Reset all changes">Reset</button>
+    <button class="btn-layout-action btn-move-lock" id="move-lock-btn" onclick="toggleLayoutMoveLock()" title="Unlock dragging and resizing. Hold Option/Alt for temporary movement.">Move Locked</button>
+    <button class="btn-layout-action" onclick="editSelectedLayout()" title="Edit the selected text element">Edit Text</button>
     <button class="btn-layout-action" onclick="selectAllLayout()">All</button>
     <button class="btn-layout-action" onclick="clearLayoutSelection()">None</button>
     <span class="count" id="selection-count"></span>
     <span class="count" id="layout-count">0 changes</span>
     <button class="btn-layout-action" style="background:rgba(37,99,235,0.15);color:#60a5fa;" onclick="downloadHTML()" title="Save edited HTML">Save HTML</button>
   </div>
+  <div class="toolbar-cluster viewport-controls" id="viewport-controls" aria-label="Viewport preview width">
+    <button class="active" data-viewport="fit" onclick="setViewportPreset('fit')" title="Fit report to pane">Fit</button>
+    <button data-viewport="wide" onclick="setViewportPreset('wide')" title="Preview 1440px wide desktop">1440</button>
+    <button data-viewport="desktop" onclick="setViewportPreset('desktop')" title="Preview 1280px desktop">1280</button>
+    <button data-viewport="tablet" onclick="setViewportPreset('tablet')" title="Preview 834px tablet">834</button>
+    <button data-viewport="mobile" onclick="setViewportPreset('mobile')" title="Preview 390px mobile">390</button>
+  </div>
   <span class="count" id="count-label">0 annotations</span>
   <span class="reviewer-name" id="reviewer-label" onclick="promptReviewerName()" title="Click to change reviewer name" style="display:none"></span>
   <div class="spacer"></div>
-  <button class="btn-claude" onclick="actionClaude()">Claude Code</button>
-  <button class="btn-md" onclick="copyMarkdown()">Markdown</button>
-  <button class="btn-copy" onclick="copyJSON()">JSON</button>
-  <button class="btn-export" onclick="exportJSON()">Export</button>
-  <button class="btn-danger" onclick="clearAll()">Clear</button>
+  <div class="toolbar-cluster">
+    <button class="btn-agent" onclick="exportAgentPack()">Fix Pack</button>
+    <button class="btn-codex" onclick="actionCodex()">Codex</button>
+    <button class="btn-claude" onclick="actionClaude()">Claude</button>
+    <button class="btn-import" onclick="triggerImportAnnotations()">Import</button>
+  </div>
+  <div class="toolbar-cluster">
+    <button class="btn-md" onclick="copyMarkdown()">Markdown</button>
+    <button class="btn-copy" onclick="copyJSON()">JSON</button>
+    <button class="btn-export" onclick="exportJSON()">Export</button>
+    <button class="btn-pptx" onclick="exportPPTX()">PPTX</button>
+    <button class="btn-danger" onclick="clearAll()">Clear</button>
+  </div>
+  <input type="file" id="annotations-import" accept=".json,application/json" style="display:none">
 </div>
 
-<button id="sidebar-toggle" class="shifted" onclick="toggleSidebar()" title="Toggle annotations panel">&#9664;</button>
+<button id="sidebar-toggle" class="shifted" onclick="toggleSidebar()" title="Toggle annotations panel" aria-label="Toggle annotations panel">&#9664;</button>
 
 <div id="app">
   <div id="report-pane">
@@ -395,6 +552,11 @@ body {
         <p>or select a file from your machine</p>
         <input type="file" id="file-input" accept=".html,.htm" style="display:none">
         <label for="file-input" class="file-label">Choose File</label>
+        <div class="drop-zone-steps" aria-hidden="true">
+          <span>1. Annotate</span>
+          <span>2. Export fix pack</span>
+          <span>3. Recheck HTML</span>
+        </div>
         <p class="file-hint">Works fully offline. No server needed.</p>
       </div>
     </div>
@@ -411,7 +573,15 @@ body {
   </div>
 
   <div id="sidebar">
-    <div id="sidebar-header">Annotations</div>
+    <div id="sidebar-header">
+      <span class="header-title">Annotations</span>
+      <span id="sidebar-open-count">0 open</span>
+    </div>
+    <div id="sidebar-summary">
+      <div class="sidebar-stat"><span class="stat-value" id="stat-total">0</span><span class="stat-label">Total</span></div>
+      <div class="sidebar-stat"><span class="stat-value" id="stat-high">0</span><span class="stat-label">High</span></div>
+      <div class="sidebar-stat"><span class="stat-value" id="stat-fixed">0</span><span class="stat-label">Fixed</span></div>
+    </div>
     <div id="annotations-list">
       <div class="anno-empty">Toggle annotation mode, then click any element in the report to add a comment.</div>
     </div>
@@ -425,6 +595,12 @@ body {
     <button class="pill-btn" data-value="Question" tabindex="0" onclick="selectPill(this,'type')">Question</button>
     <button class="pill-btn" data-value="Data Issue" tabindex="0" onclick="selectPill(this,'type')">Issue</button>
     <button class="pill-btn selected" data-value="Change Request" tabindex="0" onclick="selectPill(this,'type')">Change</button>
+    <button class="pill-btn" data-value="Layout" tabindex="0" onclick="selectPill(this,'type')">Layout</button>
+    <button class="pill-btn" data-value="Responsiveness" tabindex="0" onclick="selectPill(this,'type')">Responsive</button>
+    <button class="pill-btn" data-value="Copy" tabindex="0" onclick="selectPill(this,'type')">Copy</button>
+    <button class="pill-btn" data-value="Chart" tabindex="0" onclick="selectPill(this,'type')">Chart</button>
+    <button class="pill-btn" data-value="Styling" tabindex="0" onclick="selectPill(this,'type')">Style</button>
+    <button class="pill-btn" data-value="Accessibility" tabindex="0" onclick="selectPill(this,'type')">A11y</button>
     <button class="pill-btn" data-value="Approval" tabindex="0" onclick="selectPill(this,'type')">Approval</button>
     <button class="pill-btn" data-value="Highlight" tabindex="0" onclick="selectPill(this,'type')">Highlight</button>
   </div>
@@ -473,7 +649,7 @@ body {
   </div>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const annotations = [];
@@ -486,6 +662,7 @@ let reportFileName = '';
 let reviewerName = '';
 let reviewerPrompted = false;
 let pendingSummaryAction = null;
+let viewportPreset = 'fit';
 
 // ─── Type/Priority config ───
 const TYPE_CSS_MAP = {
@@ -493,7 +670,13 @@ const TYPE_CSS_MAP = {
   'Data Issue': 'type-issue',
   'Change Request': 'type-change',
   'Approval': 'type-approval',
-  'Highlight': 'type-highlight'
+  'Highlight': 'type-highlight',
+  'Layout': 'type-layout',
+  'Copy': 'type-copy',
+  'Chart': 'type-chart',
+  'Styling': 'type-styling',
+  'Accessibility': 'type-accessibility',
+  'Responsiveness': 'type-responsive'
 };
 const PRI_CSS_MAP = {
   'High': 'pri-high',
@@ -501,6 +684,19 @@ const PRI_CSS_MAP = {
   'Low': 'pri-low'
 };
 const PRI_ORDER = { 'High': 0, 'Medium': 1, 'Low': 2 };
+const STATUS_LABELS = {
+  open: 'Open',
+  fixed: 'Fixed',
+  review: 'Needs review',
+  wontfix: "Won't fix"
+};
+const VIEWPORT_PRESETS = {
+  fit: null,
+  wide: 1440,
+  desktop: 1280,
+  tablet: 834,
+  mobile: 390
+};
 
 // ─── Pill selectors ───
 function selectPill(btn, group) {
@@ -528,22 +724,43 @@ const ANNO_STYLES = `
   .annotator-annotated { /* no permanent visual — only marked for tracking */ }
   .annotator-card-hover { outline: 2px solid #f59e0b !important; outline-offset: 2px !important; background: rgba(245,158,11,0.12) !important; transition: outline 0.15s ease, background 0.15s ease; }
   /* Layout mode */
-  .layout-mode-active *:not(.layout-editing):not(.layout-editing *):not(.layout-format-toolbar):not(.layout-format-toolbar *) { cursor: move !important; }
-  .layout-draggable-hover { outline: 2px solid #10b981 !important; outline-offset: 1px !important; cursor: move !important; }
-  .layout-dragging { opacity: 0.85 !important; outline: 2px solid #10b981 !important; outline-offset: 1px !important; box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important; z-index: 9999 !important; }
+  .layout-mode-active *:not(.layout-editing):not(.layout-editing *):not(.layout-format-toolbar):not(.layout-format-toolbar *):not(.layout-selection-toolbar):not(.layout-selection-toolbar *) { cursor: default !important; }
+  .layout-mode-active.layout-move-unlocked *:not(.layout-editing):not(.layout-editing *):not(.layout-format-toolbar):not(.layout-format-toolbar *):not(.layout-selection-toolbar):not(.layout-selection-toolbar *) { cursor: grab !important; }
+  .layout-draggable-hover { outline: 2px solid #2563eb !important; outline-offset: 1px !important; cursor: default !important; }
+  .layout-mode-active.layout-move-unlocked .layout-draggable-hover { outline-color: #10b981 !important; cursor: grab !important; }
+  .layout-dragging { opacity: 0.85 !important; outline: 2px solid #10b981 !important; outline-offset: 1px !important; box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important; z-index: 9999 !important; cursor: grabbing !important; }
   .layout-moved { outline: 1px dashed rgba(16,185,129,0.4) !important; outline-offset: 1px !important; }
   .layout-resizing { outline: 2px solid #f59e0b !important; outline-offset: 1px !important; box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important; z-index: 9999 !important; }
   .layout-editing { outline: 2px solid #f59e0b !important; outline-offset: 2px !important; cursor: text !important; }
   .layout-editing * { cursor: text !important; }
-  .layout-format-toolbar { position: absolute; z-index: 100000; display: flex; gap: 2px; padding: 4px 6px; background: rgba(9,9,11,0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
-  .layout-format-toolbar button { background: transparent; border: 1px solid transparent; color: #d4d4d8; cursor: pointer; padding: 4px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 1; min-width: 26px; text-align: center; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-  .layout-format-toolbar button:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.15); }
-  .layout-format-toolbar button:active { background: rgba(255,255,255,0.15); }
-  .layout-format-toolbar .fmt-sep { width: 1px; background: rgba(255,255,255,0.1); margin: 2px 3px; }
+  .layout-format-toolbar, .layout-selection-toolbar { position: absolute; z-index: 100000; display: flex; gap: 2px; padding: 4px 6px; background: rgba(9,9,11,0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+  .layout-format-toolbar button, .layout-selection-toolbar button { background: transparent; border: 1px solid transparent; color: #d4d4d8; cursor: pointer; padding: 4px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 1; min-width: 26px; text-align: center; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+  .layout-selection-toolbar button { padding: 5px 9px; }
+  .layout-format-toolbar button:hover, .layout-selection-toolbar button:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.15); }
+  .layout-format-toolbar button:active, .layout-selection-toolbar button:active { background: rgba(255,255,255,0.15); }
+  .layout-format-toolbar .fmt-sep, .layout-selection-toolbar .fmt-sep { width: 1px; background: rgba(255,255,255,0.1); margin: 2px 3px; }
   .layout-selected { outline: 2px dashed #2563eb !important; outline-offset: 2px !important; background: rgba(37,99,235,0.06) !important; }
 `;
 
 // ─── Storage helpers ───
+function normalizeAnnotation(a, idx) {
+  return {
+    id: idx + 1,
+    section: a.section || '(unknown section)',
+    element_path: a.element_path || a.path || '',
+    css_selector: a.css_selector || a.selector || '',
+    text_snippet: a.text_snippet || a.snippet || '',
+    comment: a.comment || '',
+    tag: a.tag || '',
+    type: a.type || 'Change Request',
+    priority: a.priority || 'Medium',
+    status: a.status || 'open',
+    fingerprint: a.fingerprint || null,
+    createdAt: a.createdAt || null,
+    updatedAt: a.updatedAt || null
+  };
+}
+
 function getStorageKey() {
   if (!reportFileName) return null;
   let hash = 0;
@@ -563,7 +780,9 @@ function autoSave() {
       annotations: annotations.map(a => ({
         id: a.id, section: a.section, element_path: a.element_path,
         css_selector: a.css_selector, text_snippet: a.text_snippet,
-        comment: a.comment, tag: a.tag, type: a.type, priority: a.priority
+        comment: a.comment, tag: a.tag, type: a.type, priority: a.priority,
+        status: a.status || 'open', fingerprint: a.fingerprint || null,
+        createdAt: a.createdAt || null, updatedAt: a.updatedAt || null
       })),
       reviewer: reviewerName,
       fileName: reportFileName,
@@ -596,7 +815,7 @@ function restoreAnnotations() {
   if (!data) return;
   banner.style.display = 'none';
   annotations.length = 0;
-  data.annotations.forEach(a => annotations.push(a));
+  data.annotations.forEach((a, idx) => annotations.push(normalizeAnnotation(a, idx)));
   if (data.reviewer) {
     reviewerName = data.reviewer;
     reviewerPrompted = true;
@@ -693,17 +912,52 @@ function injectReport(html, fileName) {
     try {
       const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
       const style = iframeDoc.createElement('style');
+      style.setAttribute('data-report-annotator', 'true');
       style.textContent = ANNO_STYLES;
       iframeDoc.head.appendChild(style);
       setupAnnotation(iframeDoc);
-      // Check for saved annotations
       checkForSavedAnnotations();
+      // Auto-fit: render at full natural width, scale to fit pane
+      fitIframeToPane();
     } catch(e) {
       console.error('Could not access iframe content:', e);
       toast('Error: could not set up annotations on this report');
     }
   };
 }
+
+function fitIframeToPane() {
+  const iframe = document.getElementById('report-iframe');
+  const pane = document.getElementById('report-pane');
+  if (!iframe || iframe.style.display === 'none') return;
+  try {
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const presetW = VIEWPORT_PRESETS[viewportPreset];
+    const naturalW = presetW || Math.max(iframeDoc.documentElement.scrollWidth, iframeDoc.body.scrollWidth, pane.clientWidth);
+    iframe.style.width = naturalW + 'px';
+    iframe.style.height = '100%';
+    const paneW = pane.clientWidth;
+    const scale = Math.min(1, paneW / naturalW);
+    iframe.style.transform = `scale(${scale})`;
+    iframe.style.width = (naturalW) + 'px';
+    iframe.style.height = (pane.clientHeight / scale) + 'px';
+    iframe.style.boxShadow = presetW ? '0 12px 38px rgba(15, 23, 42, 0.16)' : 'none';
+    iframe.style.margin = presetW ? '18px auto' : '0';
+  } catch(e) {}
+}
+
+function setViewportPreset(preset) {
+  if (!Object.prototype.hasOwnProperty.call(VIEWPORT_PRESETS, preset)) return;
+  viewportPreset = preset;
+  document.querySelectorAll('#viewport-controls button').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-viewport') === preset);
+  });
+  fitIframeToPane();
+  toast(preset === 'fit' ? 'Viewport: fit to pane' : `Viewport: ${VIEWPORT_PRESETS[preset]}px`);
+}
+
+// Re-fit when sidebar toggles or window resizes
+window.addEventListener('resize', () => { fitIframeToPane(); });
 
 // ─── File picker / drag & drop ───
 function initFilePicker() {
@@ -713,6 +967,12 @@ function initFilePicker() {
   document.getElementById('file-input').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) readFile(file);
+  });
+
+  document.getElementById('annotations-import').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) readAnnotationsFile(file);
+    e.target.value = '';
   });
 
   reportPane.addEventListener('dragover', (e) => {
@@ -734,6 +994,53 @@ function initFilePicker() {
 function readFile(file) {
   const reader = new FileReader();
   reader.onload = () => injectReport(reader.result, file.name);
+  reader.readAsText(file);
+}
+
+function triggerImportAnnotations() {
+  document.getElementById('annotations-import').click();
+}
+
+function readAnnotationsFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const imported = Array.isArray(data) ? data : (data.annotations || []);
+      if (!Array.isArray(imported) || imported.length === 0) {
+        toast('No annotations found in JSON');
+        return;
+      }
+      annotations.length = 0;
+      imported.forEach((a, idx) => annotations.push(normalizeAnnotation({
+        id: a.id,
+        status: a.status,
+        section: a.section,
+        css_selector: a.css_selector || a.selector,
+        element_path: a.element_path || a.elementPath,
+        tag: a.tag,
+        text_snippet: a.text_snippet || a.textSnippet,
+        comment: a.comment,
+        type: a.type,
+        priority: a.priority,
+        fingerprint: a.fingerprint,
+        createdAt: a.createdAt,
+        updatedAt: a.updatedAt
+      }, idx)));
+      if (data.reviewer && !reviewerName) {
+        reviewerName = data.reviewer;
+        reviewerPrompted = true;
+        updateReviewerLabel();
+      }
+      renderAnnotations();
+      autoSave();
+      toast(`Imported ${annotations.length} annotation${annotations.length !== 1 ? 's' : ''}`);
+    } catch(e) {
+      console.error('Annotation import failed:', e);
+      toast('Could not import annotations JSON');
+    }
+  };
   reader.readAsText(file);
 }
 
@@ -891,6 +1198,82 @@ function getCSSSelector(el) {
   return parts.join(' > ');
 }
 
+function stableHash(str) {
+  let hash = 5381;
+  const s = str || '';
+  for (let i = 0; i < s.length; i++) {
+    hash = ((hash << 5) + hash) ^ s.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash).toString(36);
+}
+
+function getDomIndexPath(el, doc) {
+  const parts = [];
+  let cur = el;
+  while (cur && cur !== doc.body && cur.parentElement) {
+    const siblings = Array.from(cur.parentElement.children);
+    parts.unshift(siblings.indexOf(cur));
+    cur = cur.parentElement;
+  }
+  return parts.join('.');
+}
+
+function stripAnnotatorClasses(el) {
+  if (!el || !el.classList) return;
+  Array.from(el.classList).forEach(cls => {
+    if (cls.startsWith('annotator-') || cls.startsWith('layout-')) el.classList.remove(cls);
+  });
+}
+
+function getCleanOuterHTML(el) {
+  try {
+    const clone = el.cloneNode(true);
+    stripAnnotatorClasses(clone);
+    clone.querySelectorAll('*').forEach(stripAnnotatorClasses);
+    return clone.outerHTML.replace(/\s+/g, ' ').trim().substring(0, 1000);
+  } catch(e) {
+    return '';
+  }
+}
+
+function getElementBox(el) {
+  try {
+    const r = el.getBoundingClientRect();
+    return {
+      x: Math.round(r.left),
+      y: Math.round(r.top),
+      width: Math.round(r.width),
+      height: Math.round(r.height)
+    };
+  } catch(e) {
+    return null;
+  }
+}
+
+function buildElementFingerprint(el, doc) {
+  const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+  const classList = el.className && typeof el.className === 'string'
+    ? el.className.split(/\s+/).filter(cls => cls && !cls.startsWith('annotator-') && !cls.startsWith('layout-'))
+    : [];
+  return {
+    tag: el.tagName ? el.tagName.toLowerCase() : '',
+    id: el.id || null,
+    classes: classList.slice(0, 8),
+    section: findSection(el, doc) || null,
+    css_selector: getCSSSelector(el),
+    human_path: buildPath(el, doc),
+    dom_index_path: getDomIndexPath(el, doc),
+    text_hash: stableHash(text),
+    text_length: text.length,
+    text_start: text.substring(0, 160),
+    viewport: viewportPreset,
+    viewport_width: VIEWPORT_PRESETS[viewportPreset] || null,
+    bbox: getElementBox(el),
+    outer_html_excerpt: getCleanOuterHTML(el)
+  };
+}
+
 // ─── Sidebar toggle ───
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
@@ -899,6 +1282,8 @@ function toggleSidebar() {
   btn.classList.toggle('shifted', !collapsed);
   btn.innerHTML = collapsed ? '&#9654;' : '&#9664;';
   btn.title = collapsed ? 'Show annotations panel' : 'Hide annotations panel';
+  // Re-fit iframe after sidebar transition
+  setTimeout(fitIframeToPane, 400);
 }
 
 // ─── Annotate mode toggle ───
@@ -928,9 +1313,17 @@ let layoutEditingEl = null; // currently text-editing element
 let layoutFormatToolbar = null; // toolbar DOM element
 let layoutSelectedEls = new Set(); // multi-select set
 let layoutGroupDragState = null; // { els: [{el, origX, origY}], startX, startY }
+let layoutPendingDragState = null; // waits for drag threshold before moving
+let layoutSelectionToolbar = null; // selected element quick actions
+let layoutMoveUnlocked = false; // default: select/edit, not move
 
 const RESIZE_THRESHOLD = 12; // px from edge to trigger resize
+const DRAG_START_THRESHOLD = 6; // px before a click becomes a move
 const RESIZE_CURSORS = { nw:'nw-resize', n:'n-resize', ne:'ne-resize', e:'e-resize', se:'se-resize', s:'s-resize', sw:'sw-resize', w:'w-resize' };
+
+function canMoveLayout(e) {
+  return layoutMoveUnlocked || e.altKey;
+}
 
 function detectEdge(el, clientX, clientY) {
   const r = el.getBoundingClientRect();
@@ -952,11 +1345,13 @@ function detectEdge(el, clientX, clientY) {
 
 function toggleLayoutMode() {
   layoutMode = !layoutMode;
+  layoutMoveUnlocked = false;
   const btn = document.getElementById('layout-btn');
   const controls = document.getElementById('layout-controls');
   btn.classList.toggle('active', layoutMode);
   btn.textContent = layoutMode ? 'Layout: ON' : 'Layout';
   controls.classList.toggle('visible', layoutMode);
+  updateLayoutMoveLockUI();
 
   // Turn off annotate mode when layout is on
   if (layoutMode && annotateMode) toggleMode();
@@ -966,14 +1361,37 @@ function toggleLayoutMode() {
     const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
     if (layoutMode) {
       iframeDoc.body.classList.add('layout-mode-active');
+      iframeDoc.body.classList.toggle('layout-move-unlocked', layoutMoveUnlocked);
       setupLayoutListeners(iframeDoc);
     } else {
-      iframeDoc.body.classList.remove('layout-mode-active');
+      iframeDoc.body.classList.remove('layout-mode-active', 'layout-move-unlocked');
       removeLayoutListeners(iframeDoc);
       clearLayoutSelection();
+      removeSelectionToolbar();
       if (layoutHoveredEl) { layoutHoveredEl.classList.remove('layout-draggable-hover'); layoutHoveredEl = null; }
     }
   } catch(e) {}
+}
+
+function toggleLayoutMoveLock(force) {
+  layoutMoveUnlocked = typeof force === 'boolean' ? force : !layoutMoveUnlocked;
+  updateLayoutMoveLockUI();
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    iframeDoc.body.classList.toggle('layout-move-unlocked', layoutMoveUnlocked);
+  } catch(e) {}
+  toast(layoutMoveUnlocked ? 'Move unlocked' : 'Move locked');
+}
+
+function updateLayoutMoveLockUI() {
+  const btn = document.getElementById('move-lock-btn');
+  if (!btn) return;
+  btn.classList.toggle('unlocked', layoutMoveUnlocked);
+  btn.textContent = layoutMoveUnlocked ? 'Move Unlocked' : 'Move Locked';
+  btn.title = layoutMoveUnlocked
+    ? 'Dragging and resizing are enabled. Click to lock movement.'
+    : 'Unlock dragging and resizing. Hold Option/Alt for temporary movement.';
 }
 
 function findLayoutTarget(el, doc) {
@@ -981,7 +1399,7 @@ function findLayoutTarget(el, doc) {
   const body = doc.body;
   while (cur && cur !== body) {
     // Skip format toolbar — it's internal UI
-    if (cur.classList && cur.classList.contains('layout-format-toolbar')) {
+    if (cur.classList && (cur.classList.contains('layout-format-toolbar') || cur.classList.contains('layout-selection-toolbar'))) {
       cur = cur.parentElement; continue;
     }
     const tag = cur.tagName;
@@ -1016,6 +1434,26 @@ function _layoutMouseMove(e) {
     }
     return;
   }
+  // Pending drag only becomes a move after a small threshold, so normal clicks do not drift elements.
+  if (layoutPendingDragState) {
+    const dx = e.clientX - layoutPendingDragState.startX;
+    const dy = e.clientY - layoutPendingDragState.startY;
+    if (Math.hypot(dx, dy) < DRAG_START_THRESHOLD) return;
+    removeSelectionToolbar();
+    if (layoutPendingDragState.kind === 'group') {
+      layoutPendingDragState.els.forEach(({ el }) => el.classList.add('layout-dragging'));
+      layoutGroupDragState = {
+        els: layoutPendingDragState.els,
+        startX: layoutPendingDragState.startX,
+        startY: layoutPendingDragState.startY
+      };
+    } else {
+      layoutDragState = layoutPendingDragState;
+      layoutDragState.el.classList.add('layout-dragging');
+      layoutDragState.el.classList.remove('layout-draggable-hover');
+    }
+    layoutPendingDragState = null;
+  }
   // Active group drag (multi-select move)
   if (layoutGroupDragState) {
     const dx = e.clientX - layoutGroupDragState.startX;
@@ -1046,8 +1484,9 @@ function _layoutMouseMove(e) {
   if (t) {
     t.classList.add('layout-draggable-hover');
     // Update cursor based on edge proximity
-    const edge = detectEdge(t, e.clientX, e.clientY);
-    t.style.setProperty('cursor', edge ? RESIZE_CURSORS[edge] : 'move', 'important');
+    const moveAllowed = canMoveLayout(e);
+    const edge = moveAllowed ? detectEdge(t, e.clientX, e.clientY) : null;
+    t.style.setProperty('cursor', edge ? RESIZE_CURSORS[edge] : (moveAllowed ? 'grab' : 'default'), 'important');
     layoutHoveredEl = t;
   } else {
     layoutHoveredEl = null;
@@ -1057,17 +1496,21 @@ function _layoutMouseMove(e) {
 function _layoutMouseDown(e) {
   if (!layoutMode) return;
   if (layoutEditingEl) return;
-  e.preventDefault();
-  e.stopPropagation();
+  if (e.target.closest && (e.target.closest('.layout-format-toolbar') || e.target.closest('.layout-selection-toolbar'))) return;
 
   const iframe = document.getElementById('report-iframe');
   const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
   const t = findLayoutTarget(e.target, iframeDoc);
   if (!t) return;
 
-  // Check if clicking near an edge → resize
-  const edge = detectEdge(t, e.clientX, e.clientY);
+  const moveAllowed = canMoveLayout(e);
+
+  // Check if clicking near an edge → resize, but only when movement is explicit.
+  const edge = moveAllowed ? detectEdge(t, e.clientX, e.clientY) : null;
   if (edge) {
+    e.preventDefault();
+    e.stopPropagation();
+    removeSelectionToolbar();
     const rect = t.getBoundingClientRect();
     const cur = t.style.transform || '';
     let origTx = 0, origTy = 0;
@@ -1086,6 +1529,8 @@ function _layoutMouseDown(e) {
 
   // Shift+click: toggle element in/out of multi-select
   if (e.shiftKey) {
+    e.preventDefault();
+    e.stopPropagation();
     if (layoutSelectedEls.has(t)) {
       layoutSelectedEls.delete(t);
       t.classList.remove('layout-selected');
@@ -1094,10 +1539,23 @@ function _layoutMouseDown(e) {
       t.classList.add('layout-selected');
     }
     updateSelectionCount();
+    showSelectionToolbar(t, iframeDoc);
     return;
   }
 
-  // If clicking a selected element (no shift): start group drag
+  // In locked mode, click selects and exposes edit actions instead of moving.
+  if (!moveAllowed) {
+    e.preventDefault();
+    e.stopPropagation();
+    selectLayoutElement(t, iframeDoc);
+    return;
+  }
+
+  e.preventDefault();
+  e.stopPropagation();
+  removeSelectionToolbar();
+
+  // If clicking a selected element (no shift): prepare group drag after threshold
   if (layoutSelectedEls.has(t) && layoutSelectedEls.size > 1) {
     const els = [];
     layoutSelectedEls.forEach(el => {
@@ -1106,13 +1564,12 @@ function _layoutMouseDown(e) {
       const mt = curT.match(/translate\(\s*([-\d.]+)px,\s*([-\d.]+)px\)/);
       if (mt) { ox = parseFloat(mt[1]); oy = parseFloat(mt[2]); }
       els.push({ el, origX: ox, origY: oy, prevTransform: curT });
-      el.classList.add('layout-dragging');
     });
-    layoutGroupDragState = { els, startX: e.clientX, startY: e.clientY };
+    layoutPendingDragState = { kind: 'group', els, startX: e.clientX, startY: e.clientY };
     return;
   }
 
-  // Regular click on non-selected element: clear selection, single drag
+  // Regular move on non-selected element: clear selection, single drag after threshold
   if (layoutSelectedEls.size > 0 && !layoutSelectedEls.has(t)) {
     clearLayoutSelection();
   }
@@ -1123,9 +1580,7 @@ function _layoutMouseDown(e) {
   const m = cur.match(/translate\(\s*([-\d.]+)px,\s*([-\d.]+)px\)/);
   if (m) { origX = parseFloat(m[1]); origY = parseFloat(m[2]); }
 
-  layoutDragState = { el: t, startX: e.clientX, startY: e.clientY, origX, origY, prevTransform: cur || '' };
-  t.classList.add('layout-dragging');
-  t.classList.remove('layout-draggable-hover');
+  layoutPendingDragState = { kind: 'single', el: t, startX: e.clientX, startY: e.clientY, origX, origY, prevTransform: cur || '' };
 }
 
 function _layoutMouseUp(e) {
@@ -1133,14 +1588,22 @@ function _layoutMouseUp(e) {
   if (layoutResizeState) {
     const rs = layoutResizeState;
     rs.el.classList.remove('layout-resizing');
-    rs.el.classList.add('layout-moved');
-    layoutMoveStack.push({
-      type: 'resize', el: rs.el,
-      prevWidth: rs.prevWidth, prevHeight: rs.prevHeight,
-      prevMinWidth: rs.prevMinWidth, prevMinHeight: rs.prevMinHeight,
-      prevMaxWidth: rs.prevMaxWidth, prevTransform: rs.prevTransform,
-    });
-    updateLayoutCount();
+    const changed = rs.el.style.width !== rs.prevWidth ||
+      rs.el.style.height !== rs.prevHeight ||
+      rs.el.style.minWidth !== rs.prevMinWidth ||
+      rs.el.style.minHeight !== rs.prevMinHeight ||
+      rs.el.style.maxWidth !== rs.prevMaxWidth ||
+      rs.el.style.transform !== rs.prevTransform;
+    if (changed) {
+      rs.el.classList.add('layout-moved');
+      layoutMoveStack.push({
+        type: 'resize', el: rs.el,
+        prevWidth: rs.prevWidth, prevHeight: rs.prevHeight,
+        prevMinWidth: rs.prevMinWidth, prevMinHeight: rs.prevMinHeight,
+        prevMaxWidth: rs.prevMaxWidth, prevTransform: rs.prevTransform,
+      });
+      updateLayoutCount();
+    }
     layoutResizeState = null;
     return;
   }
@@ -1162,6 +1625,19 @@ function _layoutMouseUp(e) {
     layoutGroupDragState = null;
     return;
   }
+  // Click without crossing the drag threshold: keep it as a selection, not a move.
+  if (layoutPendingDragState) {
+    const pending = layoutPendingDragState;
+    layoutPendingDragState = null;
+    if (pending.kind === 'single' && pending.el) {
+      try {
+        const iframe = document.getElementById('report-iframe');
+        const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+        selectLayoutElement(pending.el, iframeDoc);
+      } catch(e) {}
+    }
+    return;
+  }
   // Move end
   if (!layoutDragState) return;
   const { el, prevTransform } = layoutDragState;
@@ -1175,6 +1651,93 @@ function _layoutMouseUp(e) {
   layoutDragState = null;
 }
 
+function isTextEditableTarget(el) {
+  if (!el || ['IMG','CANVAS','SVG','TABLE','VIDEO','IFRAME'].includes(el.tagName)) return false;
+  const text = (el.textContent || '').trim();
+  return text.length > 0;
+}
+
+function selectLayoutElement(el, iframeDoc) {
+  clearLayoutSelection();
+  layoutSelectedEls.add(el);
+  el.classList.add('layout-selected');
+  updateSelectionCount();
+  showSelectionToolbar(el, iframeDoc);
+}
+
+function editSelectedLayout() {
+  if (layoutSelectedEls.size !== 1) {
+    toast(layoutSelectedEls.size > 1 ? 'Select one text element to edit' : 'Select an element first');
+    return;
+  }
+  const el = Array.from(layoutSelectedEls)[0];
+  if (!isTextEditableTarget(el)) {
+    toast('Selected element has no editable text');
+    return;
+  }
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    enterTextEdit(el, iframeDoc);
+  } catch(e) {}
+}
+
+function positionLayoutToolbar(tb, el, iframeDoc) {
+  const rect = el.getBoundingClientRect();
+  const docEl = iframeDoc.documentElement;
+  const scrollY = iframeDoc.defaultView.scrollY || docEl.scrollTop || 0;
+  const scrollX = iframeDoc.defaultView.scrollX || docEl.scrollLeft || 0;
+  const viewportW = docEl.clientWidth || iframeDoc.defaultView.innerWidth || rect.width;
+  const width = tb.offsetWidth || 180;
+  const left = Math.max(scrollX + 8, Math.min(rect.left + scrollX, scrollX + viewportW - width - 8));
+  const top = Math.max(scrollY + 8, rect.top + scrollY - 42);
+  tb.style.left = left + 'px';
+  tb.style.top = top + 'px';
+}
+
+function showSelectionToolbar(el, iframeDoc) {
+  removeSelectionToolbar();
+  const tb = iframeDoc.createElement('div');
+  tb.className = 'layout-selection-toolbar';
+  tb.setAttribute('aria-label', 'Selected element tools');
+  tb.style.visibility = 'hidden';
+
+  function addButton(label, title, action) {
+    const btn = iframeDoc.createElement('button');
+    btn.type = 'button';
+    btn.textContent = label;
+    btn.title = title;
+    btn.addEventListener('mousedown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+    });
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      action();
+    });
+    tb.appendChild(btn);
+  }
+
+  if (isTextEditableTarget(el)) {
+    addButton('Edit', 'Edit text directly', () => enterTextEdit(el, iframeDoc));
+  }
+  addButton(layoutMoveUnlocked ? 'Lock Move' : 'Unlock Move', layoutMoveUnlocked ? 'Lock dragging and resizing' : 'Unlock dragging and resizing', () => toggleLayoutMoveLock());
+  addButton('Done', 'Clear selection', () => clearLayoutSelection());
+
+  iframeDoc.body.appendChild(tb);
+  positionLayoutToolbar(tb, el, iframeDoc);
+  tb.style.visibility = '';
+  layoutSelectionToolbar = tb;
+}
+
+function removeSelectionToolbar() {
+  if (layoutSelectionToolbar) {
+    try { layoutSelectionToolbar.remove(); } catch(e) {}
+    layoutSelectionToolbar = null;
+  }
+}
+
 // ─── Text editing in layout mode ───
 function _layoutDblClick(e) {
   if (!layoutMode) return;
@@ -1184,24 +1747,62 @@ function _layoutDblClick(e) {
   if (!t) return;
   e.preventDefault();
   e.stopPropagation();
-  enterTextEdit(t, iframeDoc);
+  enterTextEdit(t, iframeDoc, e);
 }
 
-function enterTextEdit(el, iframeDoc) {
+function enterTextEdit(el, iframeDoc, focusEvent) {
+  if (!isTextEditableTarget(el)) {
+    toast('Selected element has no editable text');
+    return;
+  }
   if (layoutEditingEl) exitTextEdit(iframeDoc);
   clearLayoutSelection();
+  removeSelectionToolbar();
   layoutEditingEl = el;
   layoutEditingEl._prevHTML = el.innerHTML;
+  layoutEditingEl._prevContentEditable = el.getAttribute('contenteditable');
   el.contentEditable = 'true';
+  el.spellcheck = true;
+  el.setAttribute('aria-label', 'Edit report text');
   el.classList.add('layout-editing');
   el.focus();
+  placeEditCaret(el, iframeDoc, focusEvent);
   showFormatToolbar(el, iframeDoc);
+}
+
+function placeEditCaret(el, iframeDoc, focusEvent) {
+  const sel = iframeDoc.defaultView.getSelection();
+  if (!sel) return;
+  let range = null;
+  if (focusEvent && typeof iframeDoc.caretRangeFromPoint === 'function') {
+    range = iframeDoc.caretRangeFromPoint(focusEvent.clientX, focusEvent.clientY);
+  } else if (focusEvent && typeof iframeDoc.caretPositionFromPoint === 'function') {
+    const pos = iframeDoc.caretPositionFromPoint(focusEvent.clientX, focusEvent.clientY);
+    if (pos) {
+      range = iframeDoc.createRange();
+      range.setStart(pos.offsetNode, pos.offset);
+      range.collapse(true);
+    }
+  }
+  if (!range || !el.contains(range.startContainer)) {
+    range = iframeDoc.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+  }
+  sel.removeAllRanges();
+  sel.addRange(range);
 }
 
 function exitTextEdit(iframeDoc) {
   if (!layoutEditingEl) return;
   const el = layoutEditingEl;
-  el.contentEditable = 'false';
+  if (el._prevContentEditable === null || typeof el._prevContentEditable === 'undefined') {
+    el.removeAttribute('contenteditable');
+  } else {
+    el.setAttribute('contenteditable', el._prevContentEditable);
+  }
+  el.removeAttribute('spellcheck');
+  el.removeAttribute('aria-label');
   el.classList.remove('layout-editing');
   // Push undo entry if content changed
   if (el.innerHTML !== el._prevHTML) {
@@ -1210,6 +1811,7 @@ function exitTextEdit(iframeDoc) {
     updateLayoutCount();
   }
   delete el._prevHTML;
+  delete el._prevContentEditable;
   layoutEditingEl = null;
   removeFormatToolbar();
 }
@@ -1218,6 +1820,7 @@ function showFormatToolbar(el, iframeDoc) {
   removeFormatToolbar();
   const tb = iframeDoc.createElement('div');
   tb.className = 'layout-format-toolbar';
+  tb.style.visibility = 'hidden';
 
   const btns = [
     { label: 'B', title: 'Bold', action: () => iframeDoc.execCommand('bold') },
@@ -1255,14 +1858,9 @@ function showFormatToolbar(el, iframeDoc) {
     tb.appendChild(btn);
   });
 
-  // Position above the element
-  const rect = el.getBoundingClientRect();
-  const scrollY = iframeDoc.defaultView.scrollY || iframeDoc.documentElement.scrollTop || 0;
-  const scrollX = iframeDoc.defaultView.scrollX || iframeDoc.documentElement.scrollLeft || 0;
-  tb.style.left = (rect.left + scrollX) + 'px';
-  tb.style.top = (rect.top + scrollY - 42) + 'px';
-
   iframeDoc.body.appendChild(tb);
+  positionLayoutToolbar(tb, el, iframeDoc);
+  tb.style.visibility = '';
   layoutFormatToolbar = tb;
 }
 
@@ -1320,6 +1918,17 @@ function _layoutKeydownForEdit(e) {
     }
     return;
   }
+  if (e.key === 'Enter' && !layoutEditingEl && layoutSelectedEls.size === 1) {
+    e.preventDefault();
+    e.stopPropagation();
+    editSelectedLayout();
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !layoutEditingEl) {
+    e.preventDefault();
+    e.stopPropagation();
+    undoLayoutMove();
+  }
 }
 
 function setupLayoutListeners(doc) {
@@ -1338,7 +1947,12 @@ function removeLayoutListeners(doc) {
   doc.removeEventListener('dblclick', _layoutDblClick, true);
   doc.removeEventListener('mousedown', _layoutClickOutside, false);
   doc.removeEventListener('keydown', _layoutKeydownForEdit, true);
+  layoutPendingDragState = null;
+  layoutDragState = null;
+  layoutGroupDragState = null;
+  layoutResizeState = null;
   exitTextEdit(doc);
+  removeSelectionToolbar();
 }
 
 function undoLayoutMove() {
@@ -1411,6 +2025,7 @@ function resetAllLayout() {
 function clearLayoutSelection() {
   layoutSelectedEls.forEach(el => el.classList.remove('layout-selected'));
   layoutSelectedEls.clear();
+  removeSelectionToolbar();
   updateSelectionCount();
 }
 
@@ -1421,7 +2036,7 @@ function selectAllLayout() {
     const children = Array.from(iframeDoc.body.children);
     children.forEach(el => {
       if (el.tagName === 'STYLE' || el.tagName === 'SCRIPT' || el.tagName === 'LINK') return;
-      if (el.classList.contains('layout-format-toolbar')) return;
+      if (el.classList.contains('layout-format-toolbar') || el.classList.contains('layout-selection-toolbar')) return;
       el.classList.add('layout-selected');
       layoutSelectedEls.add(el);
     });
@@ -1465,12 +2080,15 @@ function saveComment() {
   const humanPath = buildPath(pendingEl, iframeDoc);
   const annoType = getSelectedPill('type-pills') || 'Change Request';
   const annoPri = getSelectedPill('pri-pills') || 'Medium';
+  const now = new Date().toISOString();
 
   annotations.push({
     id: annotations.length + 1,
     section, element_path: humanPath, css_selector: cssPath,
     text_snippet: snippet, comment: text, tag: pendingEl.tagName.toLowerCase(),
-    type: annoType, priority: annoPri
+    type: annoType, priority: annoPri, status: 'open',
+    fingerprint: buildElementFingerprint(pendingEl, iframeDoc),
+    createdAt: now, updatedAt: now
   });
 
   pendingEl.classList.remove('annotator-selected');
@@ -1482,18 +2100,61 @@ function saveComment() {
 }
 
 // ─── Annotation list ───
+function buildStatusOptions(status) {
+  return Object.entries(STATUS_LABELS).map(([value, label]) =>
+    `<option value="${value}"${value === status ? ' selected' : ''}>${label}</option>`
+  ).join('');
+}
+
+function statusClass(status) {
+  return 'status-' + (status || 'open');
+}
+
+function resolveAnnotation(a) {
+  if (!a || !a.css_selector) return { cls: 'unknown', label: 'no anchor' };
+  try {
+    const iframe = document.getElementById('report-iframe');
+    if (!iframe || iframe.style.display === 'none') return { cls: 'unknown', label: 'not loaded' };
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const matches = iframeDoc.querySelectorAll(a.css_selector);
+    if (matches.length === 1) return { cls: 'found', label: 'anchor found' };
+    if (matches.length > 1) return { cls: 'ambiguous', label: `${matches.length} matches` };
+    return { cls: 'missing', label: 'anchor missing' };
+  } catch(e) {
+    return { cls: 'unknown', label: 'not loaded' };
+  }
+}
+
+function updateSidebarStats() {
+  const total = annotations.length;
+  const high = annotations.filter(a => a.priority === 'High').length;
+  const fixed = annotations.filter(a => a.status === 'fixed').length;
+  const open = annotations.filter(a => (a.status || 'open') === 'open').length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-high').textContent = high;
+  document.getElementById('stat-fixed').textContent = fixed;
+  document.getElementById('sidebar-open-count').textContent = `${open} open`;
+}
+
 function renderAnnotations() {
   const list = document.getElementById('annotations-list');
   document.getElementById('count-label').textContent = `${annotations.length} annotation${annotations.length !== 1 ? 's' : ''}`;
+  updateSidebarStats();
   if (annotations.length === 0) {
     list.innerHTML = '<div class="anno-empty">Toggle annotation mode, then click any element in the report to add a comment.</div>';
     return;
   }
-  list.innerHTML = annotations.map((a, i) => `
-    <div class="anno-card" onclick="scrollToAnno(${i})" onmouseenter="highlightAnno(${i})" onmouseleave="unhighlightAnno(${i})">
+  list.innerHTML = annotations.map((raw, i) => {
+    const a = normalizeAnnotation(raw, i);
+    annotations[i] = a;
+    const status = a.status || 'open';
+    const resolution = resolveAnnotation(a);
+    const priClass = PRI_CSS_MAP[a.priority] || 'pri-medium';
+    return `
+    <div class="anno-card ${priClass}" onclick="scrollToAnno(${i})" onmouseenter="highlightAnno(${i})" onmouseleave="unhighlightAnno(${i})">
       <div class="anno-actions">
-        <button class="anno-btn anno-edit" onclick="event.stopPropagation(); startEditAnno(${i})" title="Edit">&#9998;</button>
-        <button class="anno-btn anno-delete" onclick="event.stopPropagation(); deleteAnno(${i})" title="Delete">&times;</button>
+        <button class="anno-btn anno-edit" onclick="event.stopPropagation(); startEditAnno(${i})" title="Edit" aria-label="Edit annotation ${a.id}">&#9998;</button>
+        <button class="anno-btn anno-delete" onclick="event.stopPropagation(); deleteAnno(${i})" title="Delete" aria-label="Delete annotation ${a.id}">&times;</button>
       </div>
       <div class="anno-top">
         <div class="anno-idx">${a.id}</div>
@@ -1503,8 +2164,23 @@ function renderAnnotations() {
       <div class="anno-section">${escHtml(a.section)}</div>
       <div class="anno-snippet">"${escHtml(a.text_snippet)}"</div>
       <div class="anno-comment" id="anno-comment-${i}">${escHtml(a.comment)}</div>
+      <div class="anno-meta-row">
+        <select class="anno-status ${statusClass(status)}" aria-label="Status for annotation ${a.id}" onclick="event.stopPropagation()" onchange="event.stopPropagation(); updateAnnoStatus(${i}, this.value)">
+          ${buildStatusOptions(status)}
+        </select>
+        <span class="anno-resolve ${resolution.cls}">${escHtml(resolution.label)}</span>
+      </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
+}
+
+function updateAnnoStatus(idx, status) {
+  if (!annotations[idx] || !Object.prototype.hasOwnProperty.call(STATUS_LABELS, status)) return;
+  annotations[idx].status = status;
+  annotations[idx].updatedAt = new Date().toISOString();
+  renderAnnotations();
+  autoSave();
 }
 
 function scrollToAnno(idx) {
@@ -1575,6 +2251,7 @@ function saveEditAnno(idx) {
   const newText = ta.value.trim();
   if (!newText) return;
   annotations[idx].comment = newText;
+  annotations[idx].updatedAt = new Date().toISOString();
   renderAnnotations();
   autoSave();
   toast('Annotation updated');
@@ -1603,13 +2280,16 @@ function clearAll() {
 function buildSummary() {
   const typeCounts = {};
   const priCounts = { 'High': 0, 'Medium': 0, 'Low': 0 };
+  const statusCounts = { open: 0, fixed: 0, review: 0, wontfix: 0 };
   annotations.forEach(a => {
     const t = a.type || 'Change Request';
     typeCounts[t] = (typeCounts[t] || 0) + 1;
     const p = a.priority || 'Medium';
     priCounts[p] = (priCounts[p] || 0) + 1;
+    const status = a.status || 'open';
+    statusCounts[status] = (statusCounts[status] || 0) + 1;
   });
-  return { typeCounts, priCounts };
+  return { typeCounts, priCounts, statusCounts };
 }
 
 function showSummaryModal(action) {
@@ -1618,7 +2298,7 @@ function showSummaryModal(action) {
     return;
   }
   pendingSummaryAction = action;
-  const { typeCounts, priCounts } = buildSummary();
+  const { typeCounts, priCounts, statusCounts } = buildSummary();
   const body = document.getElementById('summary-body');
 
   const typeColors = {
@@ -1637,10 +2317,16 @@ function showSummaryModal(action) {
   });
 
   html += `<div style="margin-top:8px;font-size:12px;color:var(--gray-400)">Priority: ${priCounts.High} high, ${priCounts.Medium} medium, ${priCounts.Low} low</div>`;
+  html += `<div style="margin-top:4px;font-size:12px;color:var(--gray-400)">Status: ${statusCounts.open || 0} open, ${statusCounts.review || 0} needs review, ${statusCounts.fixed || 0} fixed</div>`;
   body.innerHTML = html;
 
   const proceedBtn = document.getElementById('summary-proceed-btn');
-  proceedBtn.textContent = action === 'json' ? 'Export JSON' : action === 'copy' ? 'Copy JSON' : action === 'markdown' ? 'Copy Markdown' : 'Copy Prompt';
+  proceedBtn.textContent = action === 'json' ? 'Export JSON' :
+    action === 'copy' ? 'Copy JSON' :
+    action === 'markdown' ? 'Copy Markdown' :
+    action === 'agent' ? 'Export Fix Pack' :
+    action === 'codex' ? 'Copy Codex Prompt' :
+    'Copy Claude Prompt';
   document.getElementById('summary-modal').classList.add('visible');
 }
 
@@ -1655,20 +2341,58 @@ document.getElementById('summary-proceed-btn').addEventListener('click', () => {
   if (action === 'json') doExportJSON();
   else if (action === 'copy') doCopyJSON();
   else if (action === 'markdown') doCopyMarkdown();
+  else if (action === 'agent') doExportAgentPack();
+  else if (action === 'codex') doCopyAgentPrompt('codex');
   else if (action === 'claude') doCopyClaude();
 });
 
 // ─── Export ───
+function getReportTitle() {
+  let reportTitle = reportFileName || 'the report';
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    const titleEl = iframeDoc.querySelector('title') || iframeDoc.querySelector('h1');
+    if (titleEl && titleEl.textContent.trim()) reportTitle = titleEl.textContent.trim();
+  } catch(e) {}
+  return reportTitle;
+}
+
+function getLiveReportHTML() {
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    exitTextEdit(iframeDoc);
+    removeSelectionToolbar();
+    const clone = iframeDoc.documentElement.cloneNode(true);
+    clone.querySelectorAll('.layout-format-toolbar,.layout-selection-toolbar,[data-report-annotator="true"]').forEach(el => el.remove());
+    clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+    clone.querySelectorAll('[spellcheck]').forEach(el => el.removeAttribute('spellcheck'));
+    clone.querySelectorAll('[aria-label="Edit report text"]').forEach(el => el.removeAttribute('aria-label'));
+    stripAnnotatorClasses(clone);
+    clone.querySelectorAll('*').forEach(stripAnnotatorClasses);
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  } catch(e) {
+    return originalReportHTML || '';
+  }
+}
+
+function getNormalizedAnnotations() {
+  return annotations.map((a, idx) => normalizeAnnotation(a, idx));
+}
+
 function getExportData() {
   const data = {
     report: reportFileName || 'unknown',
     reviewer: reviewerName || null,
     exportedAt: new Date().toISOString(),
-    annotations: annotations.map(a => ({
+    annotations: getNormalizedAnnotations().map(a => ({
       id: a.id, section: a.section, css_selector: a.css_selector,
       element_path: a.element_path, tag: a.tag,
       text_snippet: a.text_snippet, comment: a.comment,
-      type: a.type, priority: a.priority
+      type: a.type, priority: a.priority, status: a.status,
+      fingerprint: a.fingerprint || null,
+      createdAt: a.createdAt || null, updatedAt: a.updatedAt || null
     }))
   };
   return JSON.stringify(data, null, 2);
@@ -1677,6 +2401,8 @@ function getExportData() {
 function exportJSON() { showSummaryModal('json'); }
 function copyJSON() { showSummaryModal('copy'); }
 function copyMarkdown() { showSummaryModal('markdown'); }
+function exportAgentPack() { showSummaryModal('agent'); }
+function actionCodex() { showSummaryModal('codex'); }
 function actionClaude() { showSummaryModal('claude'); }
 
 function doExportJSON() {
@@ -1699,30 +2425,103 @@ function doCopyMarkdown() {
   if (reviewerName) md += `**Reviewer:** ${reviewerName}\n`;
   if (reportFileName) md += `**Report:** ${reportFileName}\n`;
   md += `**Date:** ${new Date().toLocaleDateString()}\n\n`;
-  md += '| # | Section | Type | Priority | Comment |\n';
-  md += '|---|---------|------|----------|---------|\n';
-  annotations.forEach(a => {
+  md += '| # | Status | Section | Type | Priority | Comment |\n';
+  md += '|---|--------|---------|------|----------|---------|\n';
+  getNormalizedAnnotations().forEach(a => {
     const comment = (a.comment || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
     const section = (a.section || '').replace(/\|/g, '\\|');
-    md += `| ${a.id} | ${section} | ${a.type || 'Change Request'} | ${a.priority || 'Medium'} | ${comment} |\n`;
+    md += `| ${a.id} | ${STATUS_LABELS[a.status] || 'Open'} | ${section} | ${a.type || 'Change Request'} | ${a.priority || 'Medium'} | ${comment} |\n`;
   });
   navigator.clipboard.writeText(md).then(() => toast('Copied Markdown table to clipboard'));
 }
 
-// ─── Claude Code prompt ───
-function doCopyClaude() {
-  // Get report title from iframe
-  let reportTitle = reportFileName || 'the report';
-  try {
-    const iframe = document.getElementById('report-iframe');
-    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-    const titleEl = iframeDoc.querySelector('title') || iframeDoc.querySelector('h1');
-    if (titleEl && titleEl.textContent.trim()) reportTitle = titleEl.textContent.trim();
-  } catch(e) {}
+function buildAgentFixPack() {
+  const liveHTML = getLiveReportHTML();
+  const normalized = getNormalizedAnnotations();
+  const { typeCounts, priCounts, statusCounts } = buildSummary();
+  return {
+    schema: 'report-annotator.fix-pack.v1',
+    report: {
+      fileName: reportFileName || 'unknown',
+      title: getReportTitle(),
+      contentHash: stableHash(liveHTML || originalReportHTML || reportFileName || ''),
+      viewportPreset,
+      viewportWidth: VIEWPORT_PRESETS[viewportPreset] || null
+    },
+    reviewer: reviewerName || null,
+    exportedAt: new Date().toISOString(),
+    summary: {
+      total: normalized.length,
+      byType: typeCounts,
+      byPriority: priCounts,
+      byStatus: statusCounts
+    },
+    instructions: {
+      intent: 'Apply the review feedback to the corresponding HTML report.',
+      preserve: ['existing report structure unless an annotation asks for layout change', 'charts and data semantics', 'self-contained HTML behavior'],
+      verification: [
+        'Check each open and needs-review annotation after changes',
+        'Preview at fit, 1440, 1280, 834, and 390 widths when layout or responsiveness is touched',
+        'Report any annotation whose anchor cannot be found with selector plus fingerprint fallback'
+      ]
+    },
+    annotations: normalized.map(a => ({
+      id: a.id,
+      status: a.status || 'open',
+      type: a.type,
+      priority: a.priority,
+      section: a.section,
+      selector: a.css_selector,
+      elementPath: a.element_path,
+      tag: a.tag,
+      textSnippet: a.text_snippet,
+      comment: a.comment,
+      fingerprint: a.fingerprint || null
+    }))
+  };
+}
+
+function getAgentFixPackData() {
+  return JSON.stringify(buildAgentFixPack(), null, 2);
+}
+
+function doExportAgentPack() {
+  const blob = new Blob([getAgentFixPackData()], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const base = (reportFileName || 'report').replace(/\.html?$/i, '');
+  a.download = `${base}_fix_pack.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Exported agent fix pack');
+}
+
+function buildAgentPrompt(agentType) {
+  const pack = buildAgentFixPack();
+  const openCount = pack.annotations.filter(a => a.status === 'open' || a.status === 'review').length;
+  const agentName = agentType === 'codex' ? 'Codex' : 'Claude Code';
+  let prompt = `You are ${agentName}. Apply the review feedback to the HTML report "${escPlain(pack.report.title)}".\n\n`;
+  prompt += `Prioritize the ${openCount} open or needs-review annotation${openCount !== 1 ? 's' : ''}. Preserve unrelated content and report behavior. Use each annotation's selector first, then the fingerprint fields if the selector is stale.\n\n`;
+  if (agentType === 'codex') {
+    prompt += 'Codex execution notes:\n';
+    prompt += '- Inspect the target HTML before editing.\n';
+    prompt += '- Use apply_patch for manual edits when possible.\n';
+    prompt += '- Keep edits narrow and do not rewrite the whole report unless necessary.\n';
+    prompt += '- Visually review the edited HTML at fit, 1440, 1280, 834, and 390 widths before claiming completion.\n';
+    prompt += '- Return changed files, verification performed, and unresolved annotations.\n\n';
+  } else {
+    prompt += 'Claude Code execution notes:\n';
+    prompt += '- Read the target HTML first and locate each annotation anchor.\n';
+    prompt += '- Make the smallest coherent set of HTML/CSS/JS changes.\n';
+    prompt += '- Use the fingerprint data to avoid patching the wrong repeated element.\n';
+    prompt += '- Visually review responsive states before claiming completion.\n';
+    prompt += '- Summarize changed files and any annotations that could not be resolved.\n\n';
+  }
 
   // Group by type, sort by priority within each group
   const groups = {};
-  annotations.forEach(a => {
+  pack.annotations.forEach(a => {
+    if (a.status === 'fixed' || a.status === 'wontfix') return;
     const t = a.type || 'Change Request';
     if (!groups[t]) groups[t] = [];
     groups[t].push(a);
@@ -1730,19 +2529,16 @@ function doCopyClaude() {
 
   // Sort each group by priority
   Object.values(groups).forEach(arr => {
-    arr.sort((a, b) => (PRI_ORDER[a.priority] || 1) - (PRI_ORDER[b.priority] || 1));
+    arr.sort((a, b) => (PRI_ORDER[a.priority] ?? 1) - (PRI_ORDER[b.priority] ?? 1));
   });
 
   // Type order for output
-  const typeOrder = ['Change Request', 'Data Issue', 'Question', 'Highlight', 'Approval'];
+  const typeOrder = ['Change Request', 'Layout', 'Responsiveness', 'Data Issue', 'Chart', 'Copy', 'Styling', 'Accessibility', 'Question', 'Highlight', 'Approval'];
   const sortedTypes = Object.keys(groups).sort((a, b) => {
     const ai = typeOrder.indexOf(a);
     const bi = typeOrder.indexOf(b);
     return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
   });
-
-  let prompt = `I have the following review feedback on the report "${escPlain(reportTitle)}". Please action these annotations:\n`;
-  if (reviewerName) prompt += `\nReviewer: ${reviewerName}\n`;
 
   let num = 1;
   sortedTypes.forEach(type => {
@@ -1753,10 +2549,11 @@ function doCopyClaude() {
     prompt += `\n## ${header}\n`;
     items.forEach(a => {
       const priLabel = a.priority !== 'Medium' ? ` [${a.priority}]` : '';
-      prompt += `${num}. [Section: ${escPlain(a.section)}] Element: ${escPlain(a.element_path)}${priLabel}\n`;
+      prompt += `${num}. [Section: ${escPlain(a.section)}] Element: ${escPlain(a.elementPath)}${priLabel}\n`;
       prompt += `   Comment: "${escPlain(a.comment)}"\n`;
-      if (a.text_snippet) {
-        const snip = a.text_snippet.length > 80 ? a.text_snippet.substring(0, 80) + '...' : a.text_snippet;
+      prompt += `   Selector: ${escPlain(a.selector)}\n`;
+      if (a.textSnippet) {
+        const snip = a.textSnippet.length > 100 ? a.textSnippet.substring(0, 100) + '...' : a.textSnippet;
         prompt += `   Context: "${escPlain(snip)}"\n`;
       }
       prompt += '\n';
@@ -1764,7 +2561,20 @@ function doCopyClaude() {
     });
   });
 
-  navigator.clipboard.writeText(prompt).then(() => toast('Copied Claude Code prompt to clipboard'));
+  prompt += '\n## Agent Fix Pack JSON\n';
+  prompt += '```json\n' + JSON.stringify(pack, null, 2) + '\n```\n';
+  return prompt;
+}
+
+function doCopyAgentPrompt(agentType) {
+  navigator.clipboard.writeText(buildAgentPrompt(agentType)).then(() => {
+    toast(`Copied ${agentType === 'codex' ? 'Codex' : 'Claude'} prompt to clipboard`);
+  });
+}
+
+// ─── Claude Code prompt ───
+function doCopyClaude() {
+  doCopyAgentPrompt('claude');
 }
 
 function escPlain(s) {
@@ -1828,24 +2638,9 @@ function revertEdits() {
 }
 
 function downloadHTML() {
-  let html = document.getElementById('html-editor').value;
-  // If not in editor mode, grab live iframe (includes layout transforms)
-  if (!editorOpen && layoutMoveStack.length > 0) {
-    try {
-      const iframe = document.getElementById('report-iframe');
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-      // Remove annotator classes before export
-      // Remove resize handles and annotator classes before export
-      // Exit text edit mode before export
-      exitTextEdit(iframeDoc);
-      iframeDoc.querySelectorAll('.layout-format-toolbar').forEach(h => h.remove());
-      iframeDoc.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
-      iframeDoc.querySelectorAll('.layout-moved,.layout-draggable-hover,.layout-dragging,.layout-resizing,.layout-mode-active,.layout-editing,.layout-selected,.annotator-annotated,.annotator-card-hover').forEach(el => {
-        el.classList.remove('layout-moved','layout-draggable-hover','layout-dragging','layout-resizing','layout-mode-active','layout-editing','layout-selected','annotator-annotated','annotator-card-hover');
-      });
-      html = '<!DOCTYPE html>\n<html>' + iframeDoc.documentElement.innerHTML + '</html>';
-    } catch(e) {}
-  }
+  const html = editorOpen
+    ? document.getElementById('html-editor').value
+    : getLiveReportHTML();
   const blob = new Blob([html], { type: 'text/html' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1893,6 +2688,744 @@ document.getElementById('reviewer-input').addEventListener('keydown', (e) => {
     closeReviewerModal(true);
   }
 });
+
+// ─── PPTX Export ───
+const _crcTab = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c;
+  }
+  return t;
+})();
+
+function _crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = _crcTab[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function _zipCreate(files) {
+  const enc = new TextEncoder();
+  const parts = [], cdir = [];
+  let off = 0;
+  files.forEach(f => {
+    const nm = enc.encode(f.name), d = f.data, crc = _crc32(d), sz = d.length;
+    // Local file header
+    const lh = new Uint8Array(30 + nm.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true);
+    lv.setUint16(8, 0, true); lv.setUint32(14, crc, true);
+    lv.setUint32(18, sz, true); lv.setUint32(22, sz, true);
+    lv.setUint16(26, nm.length, true); lh.set(nm, 30);
+    parts.push(lh, d);
+    // Central directory entry
+    const ch = new Uint8Array(46 + nm.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(10, 0, true); cv.setUint32(16, crc, true);
+    cv.setUint32(20, sz, true); cv.setUint32(24, sz, true);
+    cv.setUint16(28, nm.length, true); cv.setUint32(42, off, true);
+    ch.set(nm, 46); cdir.push(ch);
+    off += lh.length + d.length;
+  });
+  let cdsz = 0; cdir.forEach(c => cdsz += c.length);
+  const ecd = new Uint8Array(22);
+  const ev = new DataView(ecd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdsz, true); ev.setUint32(16, off, true);
+  const out = new Uint8Array(off + cdsz + 22);
+  let p = 0;
+  [...parts, ...cdir, ecd].forEach(c => { out.set(c, p); p += c.length; });
+  return out;
+}
+
+function escXml(s) {
+  return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ── Color helpers ──
+function _rgbToHex(rgbStr) {
+  if (!rgbStr) return null;
+  const m = rgbStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!m) return null;
+  const r = parseInt(m[1]), g = parseInt(m[2]), b = parseInt(m[3]);
+  if (rgbStr.includes('rgba') && rgbStr.match(/,\s*([\d.]+)\)/)) {
+    const a = parseFloat(rgbStr.match(/,\s*([\d.]+)\)$/)[1]);
+    if (a < 0.1) return null;
+  }
+  return ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+}
+
+function _getComputedBg(el, win) {
+  let cur = el;
+  while (cur && cur !== cur.ownerDocument.documentElement) {
+    try {
+      const bg = win.getComputedStyle(cur).backgroundColor;
+      const hex = _rgbToHex(bg);
+      if (hex && hex !== 'FFFFFF' && hex !== '000000') return hex;
+    } catch(e) { break; }
+    cur = cur.parentElement;
+  }
+  return null;
+}
+
+function _getComputedColor(el, win) {
+  try {
+    return _rgbToHex(win.getComputedStyle(el).color) || '333333';
+  } catch(e) { return '333333'; }
+}
+
+function _isNumeric(s) {
+  return /^[\d,.$%+\-]+$/.test(s.trim());
+}
+
+// EMU constants — 16:9 widescreen (13.333" × 7.5")
+const _EMU = {
+  SLIDE_W: 12192000, SLIDE_H: 6858000,
+  MARGIN_X: 457200, MARGIN_Y: 365760,
+  CONTENT_W: 11277600,  // SLIDE_W - 2*MARGIN_X
+  TITLE_H: 640000, TITLE_GAP: 100000,
+  GAP: 150000,
+  MAX_CONTENT_Y: 6400000
+};
+
+function _pptxExtractSlides() {
+  try {
+    const iframe = document.getElementById('report-iframe');
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
+    const win = iframe.contentWindow || iframe.contentDocument.defaultView;
+    const titleEl = doc.querySelector('h1') || doc.querySelector('title');
+    const title = (titleEl ? titleEl.textContent.trim() : reportFileName) || 'Report';
+
+    const slides = [];
+    let cur = null;
+
+    function ensureSlide(sTitle) {
+      cur = { title: sTitle || '', bg: null, titleColor: null, elements: [] };
+      slides.push(cur);
+      return cur;
+    }
+
+    function addElement(elem) {
+      if (!cur) ensureSlide('Content');
+      cur.elements.push(elem);
+    }
+
+    function isAnnotatorEl(el) {
+      if (!el.className || typeof el.className !== 'string') return false;
+      return el.className.includes('annotator-') || el.className.includes('layout-format');
+    }
+
+    // Detect metric card pattern: container with grid/flex children that have large numbers + small labels
+    function tryExtractMetrics(el) {
+      const style = win.getComputedStyle(el);
+      const display = style.display;
+      if (!display.includes('flex') && !display.includes('grid')) return null;
+      const children = Array.from(el.children).filter(c => !isAnnotatorEl(c) && c.offsetHeight > 0);
+      if (children.length < 2 || children.length > 12) return null;
+
+      const metrics = [];
+      for (const child of children) {
+        const texts = [];
+        const walker = doc.createTreeWalker(child, NodeFilter.SHOW_TEXT, null);
+        let node;
+        while (node = walker.nextNode()) {
+          const t = node.textContent.trim();
+          if (t) texts.push({ text: t, el: node.parentElement });
+        }
+        if (texts.length < 1 || texts.length > 6) return null;
+
+        // Find the "value" — usually the element with largest font size
+        let maxSize = 0, valueText = '', labelParts = [], valueColor = '333333';
+        for (const t of texts) {
+          try {
+            const fs = parseFloat(win.getComputedStyle(t.el).fontSize);
+            if (fs > maxSize) {
+              if (valueText) labelParts.push(valueText);
+              maxSize = fs;
+              valueText = t.text;
+              valueColor = _getComputedColor(t.el, win);
+            } else {
+              labelParts.push(t.text);
+            }
+          } catch(e) { labelParts.push(t.text); }
+        }
+        if (!valueText || maxSize < 16) return null;
+        metrics.push({ value: valueText, label: labelParts.join(' ') || '', color: valueColor });
+      }
+      if (metrics.length < 2) return null;
+      return { type: 'metrics', items: metrics };
+    }
+
+    // Detect insight/callout box: element with visible border or distinct background containing text
+    function tryExtractInsightBox(el) {
+      const style = win.getComputedStyle(el);
+      const hasBorder = (parseFloat(style.borderLeftWidth) >= 2 || parseFloat(style.borderWidth) >= 1) &&
+                        style.borderColor !== 'rgba(0, 0, 0, 0)';
+      const bgHex = _rgbToHex(style.backgroundColor);
+      const hasBg = bgHex && bgHex !== 'FFFFFF';
+      if (!hasBorder && !hasBg) return null;
+
+      const items = [];
+      let boxTitle = null;
+      const headings = el.querySelectorAll('h3,h4,h5,strong');
+      if (headings.length > 0) boxTitle = headings[0].textContent.trim();
+
+      const lis = el.querySelectorAll('li');
+      if (lis.length > 0) {
+        lis.forEach(li => {
+          const t = li.textContent.trim();
+          if (t) items.push(t.substring(0, 250));
+        });
+      } else {
+        const paras = el.querySelectorAll('p');
+        if (paras.length > 0) {
+          paras.forEach(p => {
+            const t = p.textContent.trim();
+            if (t && t !== boxTitle) items.push(t.substring(0, 250));
+          });
+        } else {
+          const t = el.textContent.trim();
+          if (t) items.push(t.substring(0, 400));
+        }
+      }
+      if (items.length === 0) return null;
+      const borderColor = hasBorder ? _rgbToHex(style.borderLeftColor || style.borderColor) : null;
+      return { type: 'insightBox', title: boxTitle, items, borderColor: borderColor || 'DDDDDD', bgColor: hasBg ? bgHex : 'F8F9FA' };
+    }
+
+    function extractTable(tableEl) {
+      const headerRow = tableEl.querySelector('thead tr') || tableEl.querySelector('tr');
+      if (!headerRow) return null;
+      const isHeader = !!tableEl.querySelector('thead') ||
+                       headerRow.querySelector('th') !== null;
+      const headers = [];
+      let headerBg = '2563EB';
+      if (isHeader) {
+        const cells = headerRow.querySelectorAll('th,td');
+        cells.forEach(c => headers.push({ text: c.textContent.trim() }));
+        const firstTh = headerRow.querySelector('th,td');
+        if (firstTh) {
+          const bg = _getComputedBg(firstTh, win);
+          if (bg) headerBg = bg;
+        }
+      }
+      const rows = [];
+      const allRows = tableEl.querySelectorAll('tr');
+      const startIdx = isHeader ? 1 : 0;
+      for (let i = startIdx; i < allRows.length && rows.length < 20; i++) {
+        const cells = Array.from(allRows[i].querySelectorAll('td,th')).map(c => c.textContent.trim());
+        if (cells.some(c => c)) rows.push(cells);
+      }
+      if (headers.length === 0 && rows.length === 0) return null;
+      return { type: 'table', headers, rows, headerBg };
+    }
+
+    function extractCanvas(canvas) {
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const base64 = dataUrl.split(',')[1];
+        if (!base64) return null;
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return { type: 'image', data: bytes, w: canvas.width || 600, h: canvas.height || 400 };
+      } catch(e) { return null; }
+    }
+
+    function walk(el) {
+      if (!el.tagName) return;
+      const tag = el.tagName;
+      if (['STYLE','SCRIPT','LINK','META','BR','HR'].includes(tag)) return;
+      if (isAnnotatorEl(el)) return;
+      if (el.offsetHeight === 0 && tag !== 'CANVAS') return;
+
+      // Section breaks on H1/H2
+      if (/^H[12]$/.test(tag)) {
+        const t = el.textContent.trim();
+        if (!t) return;
+        const s = ensureSlide(t);
+        const bg = _getComputedBg(el, win);
+        const clr = _getComputedColor(el, win);
+        if (bg) { s.bg = bg; s.titleColor = clr; }
+        return;
+      }
+
+      // H3-H6 as bold text elements
+      if (/^H[3-6]$/.test(tag)) {
+        const t = el.textContent.trim();
+        if (t) addElement({ type: 'text', content: t, bold: true });
+        return;
+      }
+
+      // Canvas (charts)
+      if (tag === 'CANVAS') {
+        const img = extractCanvas(el);
+        if (img) addElement(img);
+        return;
+      }
+
+      // Tables
+      if (tag === 'TABLE') {
+        const tbl = extractTable(el);
+        if (tbl) addElement(tbl);
+        return;
+      }
+
+      // Lists
+      if (tag === 'UL' || tag === 'OL') {
+        const items = [];
+        el.querySelectorAll(':scope > li').forEach(li => {
+          const t = li.textContent.trim();
+          if (t) items.push(t.substring(0, 250));
+        });
+        if (items.length > 0) addElement({ type: 'bullets', title: null, items, border: false });
+        return;
+      }
+
+      // Paragraphs / blockquotes
+      if (tag === 'P' || tag === 'BLOCKQUOTE') {
+        const t = el.textContent.trim();
+        if (t) addElement({ type: 'text', content: t.substring(0, 400), bold: false });
+        return;
+      }
+
+      // Container elements — check for special patterns before recursing
+      if (['DIV','SECTION','ARTICLE','MAIN','FIGURE','HEADER','FOOTER','NAV','ASIDE','DETAILS','SUMMARY','FIELDSET','FORM','DD','DT','DL'].includes(tag)) {
+        // Try canvas inside (for chart wrappers)
+        const innerCanvas = el.querySelector(':scope canvas');
+        if (innerCanvas && !el.querySelector(':scope h2, :scope h1')) {
+          const img = extractCanvas(innerCanvas);
+          if (img) { addElement(img); return; }
+        }
+
+        // Try metric cards
+        const met = tryExtractMetrics(el);
+        if (met) { addElement(met); return; }
+
+        // Try insight/callout box
+        const box = tryExtractInsightBox(el);
+        if (box) { addElement(box); return; }
+
+        // Recurse into children
+        Array.from(el.children).forEach(walk);
+        return;
+      }
+
+      // Fallback: any other element with text
+      const txt = el.textContent.trim();
+      if (txt && txt.length > 3) addElement({ type: 'text', content: txt.substring(0, 400), bold: false });
+    }
+
+    Array.from(doc.body.children).forEach(walk);
+
+    // If no slides were created, make a default one
+    if (slides.length === 0) {
+      ensureSlide(title);
+      addElement({ type: 'text', content: doc.body.textContent.trim().substring(0, 300) || '(No content)', bold: false });
+    }
+
+    // Create title slide
+    const firstH1 = doc.querySelector('h1');
+    let titleBg = null, titleTxtColor = null;
+    if (firstH1) {
+      titleBg = _getComputedBg(firstH1, win);
+      titleTxtColor = _getComputedColor(firstH1, win);
+    }
+    slides.unshift({
+      title,
+      bg: titleBg,
+      titleColor: titleTxtColor || 'FFFFFF',
+      elements: [
+        { type: 'text', content: reportFileName || '', bold: false },
+        { type: 'text', content: new Date().toLocaleDateString(), bold: false }
+      ],
+      isTitle: true
+    });
+
+    // Split slides that have too many elements (max 3 heavy elements per slide)
+    const split = [];
+    for (const sl of slides) {
+      if (sl.isTitle) { split.push(sl); continue; }
+      let current = { title: sl.title, bg: sl.bg, titleColor: sl.titleColor, elements: [] };
+      split.push(current);
+      let weight = 0;
+      for (const elem of sl.elements) {
+        const w = (elem.type === 'image' || elem.type === 'table') ? 2 :
+                  (elem.type === 'metrics' || elem.type === 'insightBox') ? 1.5 : 0.5;
+        if (weight + w > 4 && current.elements.length > 0) {
+          current = { title: sl.title + ' (cont.)', bg: null, titleColor: null, elements: [] };
+          split.push(current);
+          weight = 0;
+        }
+        current.elements.push(elem);
+        weight += w;
+      }
+    }
+    return split;
+  } catch(e) {
+    console.error('Failed to extract slides:', e);
+    return [{ title: 'Report', bg: null, titleColor: null, elements: [{ type: 'text', content: 'Error extracting content', bold: false }], isTitle: true }];
+  }
+}
+
+function _pptxBuild(slides) {
+  const enc = new TextEncoder();
+  const b = s => enc.encode(s);
+  const X = escXml;
+  const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const RELS_NS = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"';
+  const files = [];
+  const mediaFiles = []; // { name, data }
+  const slideImageRels = {}; // slideIndex -> [{ rId, mediaIdx }]
+
+  // Collect all images first
+  slides.forEach((slide, si) => {
+    slideImageRels[si] = [];
+    if (!slide.elements) return;
+    slide.elements.forEach(elem => {
+      if (elem.type === 'image') {
+        const idx = mediaFiles.length + 1;
+        mediaFiles.push({ name: `ppt/media/image${idx}.png`, data: elem.data });
+        slideImageRels[si].push({ rId: `rId${slideImageRels[si].length + 2}`, mediaIdx: idx });
+        elem._mediaIdx = idx;
+        elem._rId = `rId${slideImageRels[si].length + 1}`;
+      }
+    });
+  });
+
+  const hasImages = mediaFiles.length > 0;
+
+  // [Content_Types].xml
+  let ct = H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>';
+  if (hasImages) ct += '<Default Extension="png" ContentType="image/png"/>';
+  ct += '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>' +
+    '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>' +
+    '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>' +
+    '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>';
+  slides.forEach((_, i) => {
+    ct += `<Override PartName="/ppt/slides/slide${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`;
+  });
+  ct += '</Types>';
+  files.push({ name: '[Content_Types].xml', data: b(ct) });
+
+  // _rels/.rels
+  files.push({ name: '_rels/.rels', data: b(H +
+    `<Relationships ${RELS_NS}>` +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>' +
+    '</Relationships>') });
+
+  // ppt/presentation.xml
+  let pres = H + `<p:presentation ${NS}>` +
+    '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>';
+  slides.forEach((_, i) => { pres += `<p:sldId id="${256 + i}" r:id="rId${i + 3}"/>`; });
+  pres += '</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>';
+  files.push({ name: 'ppt/presentation.xml', data: b(pres) });
+
+  // ppt/_rels/presentation.xml.rels
+  let presRels = H + `<Relationships ${RELS_NS}>` +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>';
+  slides.forEach((_, i) => {
+    presRels += `<Relationship Id="rId${i + 3}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i+1}.xml"/>`;
+  });
+  presRels += '</Relationships>';
+  files.push({ name: 'ppt/_rels/presentation.xml.rels', data: b(presRels) });
+
+  // Theme
+  files.push({ name: 'ppt/theme/theme1.xml', data: b(H +
+    '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Theme"><a:themeElements>' +
+    '<a:clrScheme name="Custom">' +
+    '<a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>' +
+    '<a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2>' +
+    '<a:accent1><a:srgbClr val="2563EB"/></a:accent1><a:accent2><a:srgbClr val="16A34A"/></a:accent2>' +
+    '<a:accent3><a:srgbClr val="D97706"/></a:accent3><a:accent4><a:srgbClr val="DC2626"/></a:accent4>' +
+    '<a:accent5><a:srgbClr val="7C3AED"/></a:accent5><a:accent6><a:srgbClr val="0891B2"/></a:accent6>' +
+    '<a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink>' +
+    '</a:clrScheme>' +
+    '<a:fontScheme name="Custom">' +
+    '<a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>' +
+    '<a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont>' +
+    '</a:fontScheme>' +
+    '<a:fmtScheme name="Custom">' +
+    '<a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>' +
+    '<a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>' +
+    '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>' +
+    '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>' +
+    '</a:fmtScheme></a:themeElements></a:theme>') });
+
+  // Slide master
+  files.push({ name: 'ppt/slideMasters/slideMaster1.xml', data: b(H +
+    `<p:sldMaster ${NS}>` +
+    '<p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="lt1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>' +
+    '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>' +
+    '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>' +
+    '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>') });
+
+  files.push({ name: 'ppt/slideMasters/_rels/slideMaster1.xml.rels', data: b(H +
+    `<Relationships ${RELS_NS}>` +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>' +
+    '</Relationships>') });
+
+  // Slide layout
+  files.push({ name: 'ppt/slideLayouts/slideLayout1.xml', data: b(H +
+    `<p:sldLayout ${NS} type="blank">` +
+    '<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>' +
+    '</p:sldLayout>') });
+
+  files.push({ name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', data: b(H +
+    `<Relationships ${RELS_NS}>` +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>' +
+    '</Relationships>') });
+
+  // ── Shape XML builders ──
+  function shapeXml(id, name, x, y, w, h, bodyXml, spPrExtra) {
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${X(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+      `<p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>` +
+      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${spPrExtra || ''}</p:spPr>` +
+      `<p:txBody><a:bodyPr wrap="square" anchor="t" lIns="91440" tIns="45720" rIns="91440" bIns="45720"/><a:lstStyle/>${bodyXml}</p:txBody></p:sp>`;
+  }
+
+  function roundRectXml(id, name, x, y, w, h, bodyXml, fillColor, borderColor) {
+    let extra = '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 8000"/></a:avLst></a:prstGeom>';
+    if (fillColor) extra += `<a:solidFill><a:srgbClr val="${fillColor}"/></a:solidFill>`;
+    if (borderColor) extra += `<a:ln w="12700"><a:solidFill><a:srgbClr val="${borderColor}"/></a:solidFill></a:ln>`;
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${X(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+      `<p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>${extra}</p:spPr>` +
+      `<p:txBody><a:bodyPr wrap="square" anchor="ctr" lIns="91440" tIns="45720" rIns="91440" bIns="45720"/><a:lstStyle/>${bodyXml}</p:txBody></p:sp>`;
+  }
+
+  function textRun(text, sz, opts) {
+    const o = opts || {};
+    let rPr = `lang="en-US" sz="${sz}" dirty="0"`;
+    if (o.bold) rPr += ' b="1"';
+    let fill = '';
+    if (o.color) fill = `<a:solidFill><a:srgbClr val="${o.color}"/></a:solidFill>`;
+    return `<a:r><a:rPr ${rPr}>${fill}</a:rPr><a:t>${X(text)}</a:t></a:r>`;
+  }
+
+  function paragraph(runs, algn) {
+    const pPr = algn ? `<a:pPr algn="${algn}"/>` : '';
+    return `<a:p>${pPr}${runs}</a:p>`;
+  }
+
+  function bulletParagraph(text, sz) {
+    return `<a:p><a:pPr marL="342900" indent="-342900"><a:buChar char="\u2022"/></a:pPr>` +
+      `${textRun(text, sz || 1400)}</a:p>`;
+  }
+
+  function picXml(id, rId, x, y, w, h) {
+    return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Image${id}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>` +
+      `<p:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>` +
+      `<p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>` +
+      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  }
+
+  function tableXml(id, tbl, x, y, w, maxH) {
+    const colCount = Math.max(tbl.headers.length, tbl.rows.length > 0 ? tbl.rows[0].length : 1);
+    const colW = Math.floor(w / colCount);
+    const rowH = 280000;
+    const totalRows = (tbl.headers.length > 0 ? 1 : 0) + tbl.rows.length;
+    const h = Math.min(rowH * totalRows + 40000, maxH);
+
+    let gridCols = '';
+    for (let c = 0; c < colCount; c++) gridCols += `<a:gridCol w="${colW}"/>`;
+
+    let rowsXml = '';
+    if (tbl.headers.length > 0) {
+      let cells = '';
+      for (let c = 0; c < colCount; c++) {
+        const txt = tbl.headers[c] ? tbl.headers[c].text : '';
+        cells += `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>` +
+          `<a:p><a:r><a:rPr lang="en-US" sz="1200" b="1" dirty="0"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:rPr>` +
+          `<a:t>${X(txt)}</a:t></a:r></a:p></a:txBody>` +
+          `<a:tcPr><a:solidFill><a:srgbClr val="${tbl.headerBg}"/></a:solidFill></a:tcPr></a:tc>`;
+      }
+      rowsXml += `<a:tr h="${rowH}">${cells}</a:tr>`;
+    }
+    tbl.rows.forEach(row => {
+      let cells = '';
+      for (let c = 0; c < colCount; c++) {
+        const txt = row[c] || '';
+        const algn = _isNumeric(txt) ? 'r' : 'l';
+        cells += `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>` +
+          `<a:p><a:pPr algn="${algn}"/><a:r><a:rPr lang="en-US" sz="1100" dirty="0"/><a:t>${X(txt)}</a:t></a:r></a:p></a:txBody>` +
+          `<a:tcPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>` +
+          `<a:ln w="6350"><a:solidFill><a:srgbClr val="E0E0E0"/></a:solidFill></a:ln></a:tcPr></a:tc>`;
+      }
+      rowsXml += `<a:tr h="${rowH}">${cells}</a:tr>`;
+    });
+
+    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Table${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>` +
+      `<p:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></p:xfrm>` +
+      `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">` +
+      `<a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tblStyle val="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/></a:tblPr>` +
+      `<a:tblGrid>${gridCols}</a:tblGrid>${rowsXml}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+  }
+
+  // ── Build slides ──
+  slides.forEach((slide, si) => {
+    let spId = 2;
+    let shapes = '';
+    const E = _EMU;
+
+    if (slide.isTitle) {
+      // Title slide with optional colored background
+      let bgXml = '';
+      if (slide.bg) {
+        bgXml = `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${slide.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`;
+      }
+      const titleClr = slide.titleColor || (slide.bg ? 'FFFFFF' : '1E3A5F');
+      // Title — centered on 16:9 slide (44pt bold per skill typography guide)
+      shapes += shapeXml(spId++, 'Title', E.MARGIN_X, 2057400, E.CONTENT_W, 1600000,
+        paragraph(textRun(slide.title, 4400, { bold: true, color: titleClr }), 'ctr'), '');
+
+      // Subtitle lines (18pt, centered)
+      let subBody = '';
+      (slide.elements || []).forEach(el => {
+        if (el.type === 'text' && el.content) {
+          subBody += paragraph(textRun(el.content, 1800, { color: slide.bg ? 'EEEEEE' : '71717A' }), 'ctr');
+        }
+      });
+      if (subBody) {
+        const subW = 8229600;
+        const subX = Math.floor((E.SLIDE_W - subW) / 2);
+        shapes += shapeXml(spId++, 'Subtitle', subX, 3886200, subW, 914400, subBody, '');
+      }
+
+      const xml = H + `<p:sld ${NS}><p:cSld>${bgXml}<p:spTree>` +
+        '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>' +
+        shapes + '</p:spTree></p:cSld></p:sld>';
+      files.push({ name: `ppt/slides/slide${si+1}.xml`, data: b(xml) });
+
+    } else {
+      // Content slide — title bar + vertically stacked elements
+      const titleClr = slide.titleColor || '1E3A5F';
+      let titleExtra = '';
+      // Add a subtle bottom border to title
+      titleExtra = '<a:ln w="12700" algn="ctr"><a:solidFill><a:srgbClr val="E0E0E0"/></a:solidFill></a:ln>';
+      shapes += shapeXml(spId++, 'Title', E.MARGIN_X, E.MARGIN_Y, E.CONTENT_W, E.TITLE_H,
+        paragraph(textRun(slide.title, 2400, { bold: true, color: titleClr }), 'l'),
+        titleExtra);
+
+      let curY = E.MARGIN_Y + E.TITLE_H + E.TITLE_GAP;
+      const availH = E.MAX_CONTENT_Y - curY;
+
+      (slide.elements || []).forEach(elem => {
+        if (curY >= E.MAX_CONTENT_Y) return;
+        const remainH = E.MAX_CONTENT_Y - curY;
+
+        if (elem.type === 'metrics') {
+          const count = elem.items.length;
+          const cardGap = 150000;
+          const cardW = Math.floor((E.CONTENT_W - (count - 1) * cardGap) / count);
+          const cardH = 1000000;
+          if (remainH < cardH) return;
+          elem.items.forEach((m, mi) => {
+            const cx = E.MARGIN_X + mi * (cardW + cardGap);
+            const body =
+              paragraph(textRun(m.value, 2800, { bold: true, color: m.color }), 'ctr') +
+              paragraph(textRun(m.label, 1200, { color: '666666' }), 'ctr');
+            shapes += roundRectXml(spId++, `Metric${mi}`, cx, curY, cardW, cardH, body, 'F5F5F5', 'E8E8E8');
+          });
+          curY += cardH + E.GAP;
+
+        } else if (elem.type === 'table') {
+          const rowCount = (elem.headers.length > 0 ? 1 : 0) + elem.rows.length;
+          const tblH = Math.min(rowCount * 280000 + 40000, remainH);
+          if (tblH < 320000) return;
+          shapes += tableXml(spId++, elem, E.MARGIN_X, curY, E.CONTENT_W, tblH);
+          curY += tblH + E.GAP;
+
+        } else if (elem.type === 'image') {
+          // Scale image to fit content width while preserving aspect ratio
+          const aspect = elem.h / elem.w;
+          let imgW = E.CONTENT_W;
+          let imgH = Math.round(imgW * aspect);
+          const maxImgH = Math.min(remainH, 4000000);
+          if (imgH > maxImgH) { imgH = maxImgH; imgW = Math.round(imgH / aspect); }
+          if (imgH < 200000) return;
+          const imgX = E.MARGIN_X + Math.floor((E.CONTENT_W - imgW) / 2);
+          shapes += picXml(spId++, elem._rId, imgX, curY, imgW, imgH);
+          curY += imgH + E.GAP;
+
+        } else if (elem.type === 'insightBox') {
+          let body = '';
+          if (elem.title) body += paragraph(textRun(elem.title, 1600, { bold: true, color: '333333' }), 'l');
+          elem.items.forEach(item => { body += bulletParagraph(item, 1400); });
+          const boxH = Math.min(Math.max(400000, (elem.items.length + (elem.title ? 1 : 0)) * 250000), remainH);
+          if (boxH < 300000) return;
+          const borderExtra = `<a:solidFill><a:srgbClr val="${elem.bgColor}"/></a:solidFill>` +
+            `<a:ln w="19050"><a:solidFill><a:srgbClr val="${elem.borderColor}"/></a:solidFill></a:ln>`;
+          shapes += shapeXml(spId++, 'InsightBox', E.MARGIN_X, curY, E.CONTENT_W, boxH, body, borderExtra);
+          curY += boxH + E.GAP;
+
+        } else if (elem.type === 'bullets') {
+          let body = '';
+          if (elem.title) body += paragraph(textRun(elem.title, 1600, { bold: true }), 'l');
+          elem.items.forEach(item => { body += bulletParagraph(item, 1600); });
+          const bulletH = Math.min(Math.max(300000, (elem.items.length + (elem.title ? 1 : 0)) * 250000), remainH);
+          if (bulletH < 200000) return;
+          shapes += shapeXml(spId++, 'Bullets', E.MARGIN_X, curY, E.CONTENT_W, bulletH, body, '');
+          curY += bulletH + E.GAP;
+
+        } else if (elem.type === 'text') {
+          const sz = elem.bold ? 2000 : 1600;
+          const body = paragraph(textRun(elem.content, sz, { bold: elem.bold, color: '333333' }), 'l');
+          const lines = Math.ceil(elem.content.length / 100);
+          const txtH = Math.min(Math.max(300000, lines * 280000), remainH);
+          if (txtH < 200000) return;
+          shapes += shapeXml(spId++, 'Text', E.MARGIN_X, curY, E.CONTENT_W, txtH, body, '');
+          curY += txtH + E.GAP;
+        }
+      });
+
+      const xml = H + `<p:sld ${NS}><p:cSld><p:spTree>` +
+        '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>' +
+        shapes + '</p:spTree></p:cSld></p:sld>';
+      files.push({ name: `ppt/slides/slide${si+1}.xml`, data: b(xml) });
+    }
+
+    // Slide rels (layout + images)
+    let slideRels = H + `<Relationships ${RELS_NS}>` +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>';
+    (slideImageRels[si] || []).forEach(rel => {
+      slideRels += `<Relationship Id="${rel.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${rel.mediaIdx}.png"/>`;
+    });
+    slideRels += '</Relationships>';
+    files.push({ name: `ppt/slides/_rels/slide${si+1}.xml.rels`, data: b(slideRels) });
+  });
+
+  // Add media files
+  mediaFiles.forEach(mf => files.push(mf));
+
+  return _zipCreate(files);
+}
+
+function exportPPTX() {
+  if (!originalReportHTML) { toast('Load an HTML report first'); return; }
+  try {
+    const slides = _pptxExtractSlides();
+    const data = _pptxBuild(slides);
+    const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (reportFileName || 'report').replace(/\.html?$/i, '') + '.pptx';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Downloaded PPTX (${slides.length} slides)`);
+  } catch(e) {
+    console.error('PPTX export failed:', e);
+    toast('PPTX export failed');
+  }
+}
 
 // ─── Boot ───
 loadReviewerName();
